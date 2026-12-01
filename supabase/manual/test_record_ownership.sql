@@ -33,6 +33,8 @@
 --   (no owner) and the admin "set owner" call, delete rules, shares removed
 --   when a record is deleted, and child tables (maintenance record, parts,
 --   job material lines, nameplate).
+--   Supervisors may reassign / reschedule a task they did not create, the
+--   creator is notified, and the notification inbox is private.
 --   NOT covered (app side by design): apprentices cannot sign off or delete.
 -- =====================================================================
 
@@ -253,8 +255,12 @@ begin
       pg_temp.run_as(u_other, format('update public.%I set %I = %L where id = %L', tbl[i], col[i], 'hack', rid)) > 0);
     perform pg_temp.expect(label || 'dispatcher (not owner) cannot update', false,
       pg_temp.run_as(u_disp, format('update public.%I set %I = %L where id = %L', tbl[i], col[i], 'hack', rid)) > 0);
-    perform pg_temp.expect(label || 'supervisor (not owner) cannot update', false,
-      pg_temp.run_as(u_sup, format('update public.%I set %I = %L where id = %L', tbl[i], col[i], 'hack', rid)) > 0);
+    -- A supervisor may change a schedule task they did not create (migration
+    -- 20261201100000_supervisor_reschedule.sql); every other record type stays
+    -- owner-only for them.
+    perform pg_temp.expect(label || 'supervisor (not owner) can update only a schedule task', i = 4,
+      pg_temp.run_as(u_sup, format('update public.%I set %I = %L where id = %L', tbl[i], col[i],
+        case when i = 4 then 'supervisor edit' else 'hack' end, rid)) > 0);
     perform pg_temp.expect(label || 'someone from another company cannot update', false,
       pg_temp.run_as(u_out, format('update public.%I set %I = %L where id = %L', tbl[i], col[i], 'hack', rid)) > 0);
     perform pg_temp.expect(label || 'admin can update', true,
@@ -475,6 +481,85 @@ begin
       pg_temp.run_as(u_other, format(
         'insert into public.job_material_lines (id, tenant_id, job_type, job_id, slot_type) values (%L, %L, ''work_order'', %L, ''additional_parts'')',
         ml2, t1, wj::text)) > 0);
+  end;
+
+  -- ---- supervisor reschedule + creator notification ----
+  declare
+    tk uuid := gen_random_uuid();
+    n1 int;
+    body_txt text;
+    nid uuid;
+    title_txt text;
+  begin
+    perform pg_temp.run_as(u_owner, pg_temp.ins(4, tk, t1, null, null));
+
+    perform pg_temp.expect('task: supervisor can reassign a task they did not create', true,
+      pg_temp.run_as(u_sup, format(
+        'update public.schedule_tasks set assigned_to_user_id = %L where id = %L', u_other::text, tk)) = 1);
+    select count(*), max(body) into n1, body_txt from public.user_notifications
+      where user_id = u_owner and record_id = tk::text;
+    perform pg_temp.expect('task: the creator is notified of the reassignment', true, n1 = 1);
+    perform pg_temp.expect('task: the notification says what was done', true,
+      coalesce(body_txt, '') like '%assigned it to%');
+
+    perform pg_temp.expect('task: supervisor can reschedule a task they did not create', true,
+      pg_temp.run_as(u_sup, format(
+        'update public.schedule_tasks set schedule_at = now() + interval ''3 days'' where id = %L', tk)) = 1);
+    select count(*) into n1 from public.user_notifications
+      where user_id = u_owner and record_id = tk::text;
+    perform pg_temp.expect('task: the creator is notified of the new time too', true, n1 = 2);
+
+    perform pg_temp.expect('task: a notes-only edit by the supervisor sends no notification', true,
+      pg_temp.run_as(u_sup, format(
+        'update public.schedule_tasks set notes = ''n'' where id = %L', tk)) = 1
+      and (select count(*) from public.user_notifications
+            where user_id = u_owner and record_id = tk::text) = 2);
+
+    perform pg_temp.run_as(u_owner, format(
+      'update public.schedule_tasks set assigned_to_user_id = %L where id = %L', u_assignee::text, tk));
+    perform pg_temp.expect('task: the creator changing their own task notifies nobody', true,
+      (select count(*) from public.user_notifications
+        where user_id = u_owner and record_id = tk::text) = 2);
+
+    perform pg_temp.expect('task: a supervisor cannot delete a task they did not create', false,
+      pg_temp.run_as(u_sup, format('delete from public.schedule_tasks where id = %L', tk)) > 0);
+    r := pg_temp.run_as(u_sup, format(
+      'update public.schedule_tasks set created_by = %L where id = %L', u_sup, tk));
+    execute format('select created_by from public.schedule_tasks where id = %L', tk) into owner_now;
+    perform pg_temp.expect('task: a supervisor cannot take over ownership', true, owner_now = u_owner);
+    perform pg_temp.expect('task: a dispatcher still cannot reassign someone else''s task', false,
+      pg_temp.run_as(u_disp, format(
+        'update public.schedule_tasks set assigned_to_user_id = %L where id = %L', u_disp::text, tk)) > 0);
+    perform pg_temp.expect('task: an ordinary technician still cannot reschedule it', false,
+      pg_temp.run_as(u_other, format(
+        'update public.schedule_tasks set schedule_at = now() where id = %L', tk)) > 0);
+
+    -- the inbox itself
+    select id, title into nid, title_txt from public.user_notifications
+      where user_id = u_owner and record_id = tk::text order by created_at limit 1;
+    perform pg_temp.expect('inbox: the creator can read their notifications', true,
+      pg_temp.count_as(u_owner, format(
+        'select count(*) from public.user_notifications where record_id = %L', tk::text)) = 2);
+    perform pg_temp.expect('inbox: nobody else can read them (not even the supervisor who caused them)', true,
+      pg_temp.count_as(u_sup, format(
+        'select count(*) from public.user_notifications where record_id = %L', tk::text)) = 0
+      and pg_temp.count_as(u_admin, format(
+        'select count(*) from public.user_notifications where record_id = %L', tk::text)) = 0);
+    perform pg_temp.expect('inbox: a user cannot write a notification (no insert)', false,
+      pg_temp.run_as(u_other, format(
+        'insert into public.user_notifications (tenant_id, user_id, kind, title) values (%L, %L, ''x'', ''x'')',
+        t1, u_owner)) > 0);
+    perform pg_temp.expect('inbox: someone else cannot mark it read', false,
+      pg_temp.run_as(u_other, format(
+        'update public.user_notifications set read_at = now() where id = %L', nid)) > 0);
+    perform pg_temp.expect('inbox: the creator can mark it read', true,
+      pg_temp.run_as(u_owner, format(
+        'update public.user_notifications set read_at = now() where id = %L', nid)) = 1);
+    perform pg_temp.run_as(u_owner, format(
+      'update public.user_notifications set title = ''edited'', user_id = %L where id = %L', u_other, nid));
+    perform pg_temp.expect('inbox: only read_at can change (title and recipient are locked)', true,
+      (select title = title_txt and user_id = u_owner
+         from public.user_notifications where id = nid));
   end;
 
   -- ---- no leftover permissive write policies ----
