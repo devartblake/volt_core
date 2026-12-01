@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/services/location/site_check_in.dart';
 import '../../../../core/services/sync/sync_context.dart';
 import '../../domain/entities/inspection_entity.dart';
+import '../../domain/inspection_summary.dart';
 import '../../domain/entities/nameplate_entity.dart';
 
 /// Riverpod provider for the remote datasource
@@ -47,6 +48,48 @@ class InspectionRemoteDatasource {
     final list = (response as List).cast<Map<String, dynamic>>();
 
     return list.map(_mapInspectionFromJson).toList();
+  }
+
+  /// One page of the company's inspections, summary columns only (the heavy
+  /// `payload` is left out). Newest service date first. RLS limits the rows to
+  /// the signed-in user's company; the tenant filter just makes it explicit.
+  Future<List<InspectionSummary>> searchSummaries({
+    String text = '',
+    DateTime? from,
+    DateTime? to,
+    int limit = 30,
+    int offset = 0,
+  }) async {
+    var q = _client.from(inspectionsTable).select(
+        'id,created_by,created_at,service_date,site_code,site_grade,'
+        'technician_name,address');
+    final tenant = SyncContext.tenantId;
+    if (tenant != null && tenant.isNotEmpty) q = q.eq('tenant_id', tenant);
+    if (from != null) q = q.gte('service_date', from.toUtc().toIso8601String());
+    if (to != null) q = q.lt('service_date', to.toUtc().toIso8601String());
+    final t = InspectionSummary.cleanSearchText(text);
+    if (t.isNotEmpty) {
+      q = q.or('site_code.ilike.%$t%,technician_name.ilike.%$t%,'
+          'address.ilike.%$t%');
+    }
+    final rows = await q
+        .order('service_date', ascending: false)
+        .range(offset, offset + limit - 1);
+    return (rows as List)
+        .map((r) => InspectionSummary.fromRow(Map<String, dynamic>.from(r as Map)))
+        .whereType<InspectionSummary>()
+        .toList();
+  }
+
+  /// The complete inspection for one row, or null when it cannot be found.
+  Future<InspectionEntity?> fetchInspectionById(String id) async {
+    final row = await _client
+        .from(inspectionsTable)
+        .select()
+        .eq('id', id)
+        .maybeSingle();
+    if (row == null) return null;
+    return _mapInspectionFromJson(Map<String, dynamic>.from(row));
   }
 
   Future<InspectionEntity> upsertInspection(InspectionEntity entity) async {

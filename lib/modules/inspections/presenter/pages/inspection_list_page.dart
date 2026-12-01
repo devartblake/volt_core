@@ -12,6 +12,7 @@ import '../controllers/inspection_list_prefs.dart';
 import '../widgets/inspection_filter_presets_bar.dart';
 import '../../../auth/presenter/sign_off_access.dart';
 import '../widgets/finish_sheet.dart';
+import 'inspection_cloud_search_page.dart';
 import '../controllers/inspection_list_controller.dart';
 import '../inspection_date_filter.dart';
 import '../widgets/inspection_date_filter_bar.dart';
@@ -142,6 +143,13 @@ class _InspectionListPageState
             ? 'Pending Inspections'
             : 'Inspections'),
       actions: [
+        IconButton(
+          icon: const Icon(Icons.manage_search),
+          tooltip: 'Find older or other inspections',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const InspectionCloudSearchPage(),
+          )),
+        ),
         IconButton(
           icon: const Icon(Icons.edit_outlined),
           tooltip: 'Edit inspection',
