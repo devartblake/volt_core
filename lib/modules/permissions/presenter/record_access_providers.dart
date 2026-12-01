@@ -131,6 +131,22 @@ class RecordAccess {
             : null,
       );
 
+  /// Whether the user may change who does a schedule task and when it is
+  /// done: anyone who can edit it, plus every supervisor (the creator is told).
+  /// Mirrors `public.can_reschedule_task()`.
+  bool canReschedule(
+    String taskId, {
+    required String? createdBy,
+    String? assignedTo,
+  }) =>
+      role == UserRole.supervisor ||
+      canEdit(
+        RecordType.scheduleTask,
+        taskId,
+        createdBy: createdBy,
+        assignedTo: assignedTo,
+      );
+
   bool canShare({required String? createdBy}) =>
       canManageShares(userId: userId, role: role, createdBy: createdBy);
 }

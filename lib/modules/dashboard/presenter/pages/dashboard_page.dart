@@ -15,6 +15,7 @@ import '../../../fleet/presenter/widgets/fleet_attention_card.dart';
 import '../../../inspections/presenter/controllers/app_badges_controller.dart';
 import '../../../inventory/presenter/movement_providers.dart' show jobsShortOfPartsProvider;
 import '../../../inspections/presenter/controllers/inspection_list_controller.dart';
+import '../../../notifications/presenter/notification_bell.dart';
 import '../../../readiness/domain/readiness_models.dart' show ReadinessStatus;
 import '../../../readiness/domain/readiness_summary.dart' show ReadinessSummary;
 import '../../../readiness/presenter/readiness_providers.dart';
@@ -86,6 +87,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       // The page has its own search bar.
       showSearch: false,
       actions: [
+        const NotificationBell(),
         IconButton(
           tooltip: 'Refresh',
           icon: const Icon(Icons.refresh),
