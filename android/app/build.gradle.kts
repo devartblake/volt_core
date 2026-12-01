@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -26,11 +28,43 @@ android {
         versionName = flutter.versionName
     }
 
+    // Release signing. The permanent key lives OUTSIDE the repository:
+    //  * on a developer machine: android/key.properties (git-ignored) with
+    //    storeFile, storePassword, keyAlias, keyPassword
+    //  * in CI: the same four values from the environment (ANDROID_KEYSTORE_FILE,
+    //    ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)
+    // An app can only be updated in place by a build signed with the SAME key,
+    // so this key must never change or be lost (see docs/app_updates.md).
+    // With neither present (a fresh clone) the release build falls back to the
+    // debug key so `flutter run --release` keeps working; such a build cannot
+    // update, or be updated by, a release-signed install.
+    val keyProps = Properties()
+    val keyPropsFile = rootProject.file("key.properties")
+    if (keyPropsFile.exists()) {
+        keyPropsFile.inputStream().use { keyProps.load(it) }
+    }
+    fun signing(name: String, env: String): String? =
+        keyProps.getProperty(name) ?: System.getenv(env)
+    val releaseStore = signing("storeFile", "ANDROID_KEYSTORE_FILE")
+
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = signing("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signing("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = signing("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseStore != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

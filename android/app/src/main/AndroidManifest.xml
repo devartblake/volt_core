@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- ===== Network ===== -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- In-app updates: lets the app hand a downloaded update to the installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- connectivity_plus reads the active network to decide online/offline.
          Without this it reports "none" on some OEM builds, which makes the
          sync queue think the device is permanently offline. -->

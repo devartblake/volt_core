@@ -1,0 +1,108 @@
+name: Release Android app
+
+# Push a tag like v0.9.1 to build a signed APK, attach it to a GitHub release,
+# and publish it to the private Supabase storage bucket the app checks first.
+#   git tag v0.9.1 && git push origin v0.9.1
+# See docs/app_updates.md.
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # Same pin as ci.yml.
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+
+      - name: Work out version and build number
+        id: ver
+        run: |
+          VERSION="${TAG#v}"
+          # Build numbers must only ever go up. 100 keeps every release above
+          # the early test builds that were numbered 1.
+          BUILD=$((100 + GITHUB_RUN_NUMBER))
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "name=voltcore-$VERSION+$BUILD.apk" >> "$GITHUB_OUTPUT"
+
+      - run: flutter pub get
+
+      - name: Analyze and test
+        run: |
+          flutter analyze --fatal-infos
+          flutter test
+
+      - name: Restore the release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set. A release must be signed with the permanent key."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/voltcore-release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/voltcore-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          flutter build apk --release \
+            --build-name "${{ steps.ver.outputs.version }}" \
+            --build-number "${{ steps.ver.outputs.build }}"
+          cp build/app/outputs/flutter-apk/app-release.apk "${{ steps.ver.outputs.name }}"
+          sha256sum "${{ steps.ver.outputs.name }}" | awk '{print $1}' > "${{ steps.ver.outputs.name }}.sha256"
+          echo "SHA-256: $(cat '${{ steps.ver.outputs.name }}.sha256')"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" \
+            "${{ steps.ver.outputs.name }}" \
+            "${{ steps.ver.outputs.name }}.sha256" \
+            --title "VoltCore ${{ steps.ver.outputs.version }} (build ${{ steps.ver.outputs.build }})" \
+            --generate-notes
+
+      - name: Publish to Supabase private storage
+        env:
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SERVICE_KEY" ]; then
+            echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not set, so the Supabase copy was skipped. The app will still find this release on GitHub."
+            exit 0
+          fi
+          URL=$(grep -E '^SUPABASE_URL=' assets/env/.env.prod | head -1 | cut -d= -f2- | tr -d '"')
+          NAME="${{ steps.ver.outputs.name }}"
+          SHA=$(cat "$NAME.sha256")
+          SIZE=$(stat -c %s "$NAME")
+          curl -fsS -X POST "$URL/storage/v1/object/app-releases/$NAME" \
+            -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            -H "x-upsert: true" --data-binary "@$NAME"
+          curl -fsS -X POST "$URL/rest/v1/app_releases" \
+            -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
+            -H "Content-Type: application/json" -H "Prefer: return=minimal" \
+            -d "{\"version_name\":\"${{ steps.ver.outputs.version }}\",\"build_number\":${{ steps.ver.outputs.build }},\"platform\":\"android\",\"sha256\":\"$SHA\",\"size_bytes\":$SIZE,\"storage_path\":\"$NAME\",\"notes\":\"Release $TAG\"}"
+          echo "Published $NAME to Supabase."

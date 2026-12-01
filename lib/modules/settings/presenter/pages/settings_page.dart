@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../app_update/presenter/app_update_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -341,6 +342,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 title: Text('Version'),
                 trailing: AppVersionText(),
               ),
+              const Divider(height: 1),
+              const AppUpdateTile(),
             ],
           ),
           const SizedBox(height: 24),
