@@ -33,6 +33,7 @@ class WorkOrderEntity {
     this.description = '',
     required this.createdAt,
     required this.updatedAt,
+    this.createdByUserId,
   });
 
   final String id;
@@ -57,6 +58,11 @@ class WorkOrderEntity {
   final String description;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Who created the work order (auth user id). Null for work orders made
+  /// before ownership existed (legacy: editable by anyone who could edit it
+  /// before). Never changed by an edit.
+  final String? createdByUserId;
 
   /// Valid next states. Invalid moves are rejected before they can be queued
   /// for offline sync or sent to the database.
@@ -84,6 +90,30 @@ class WorkOrderEntity {
       throw StateError('Cannot transition work order $status to $next.');
     }
     return copyWith(status: next);
+  }
+
+  /// A copy with [userId] as the creator (used when an admin gives a legacy
+  /// record an owner). Ignored when [userId] is empty.
+  WorkOrderEntity withOwner(String? userId) {
+    if (userId == null || userId.isEmpty) return this;
+    return WorkOrderEntity(
+      id: id,
+      tenantId: tenantId,
+      title: title,
+      status: status,
+      priority: priority,
+      customerId: customerId,
+      siteId: siteId,
+      assetId: assetId,
+      vehicleId: vehicleId,
+      assetCheckLineId: assetCheckLineId,
+      assignedToUserId: assignedToUserId,
+      scheduledFor: scheduledFor,
+      description: description,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      createdByUserId: userId,
+    );
   }
 
   WorkOrderEntity copyWith({
@@ -128,5 +158,6 @@ class WorkOrderEntity {
     description: description ?? this.description,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    createdByUserId: createdByUserId,
   );
 }

@@ -22,7 +22,9 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
     WorkOrderQueueWriter? queueWriter,
     TenantIdReader? tenantIdReader,
     WorkOrderRemoteDatasource? remote,
+    Future<Set<String>> Function()? deniedKeys,
   }) : _injectedBox = box,
+       _deniedKeys = deniedKeys ?? _readDeniedKeys,
        _queueWriter = queueWriter ?? _enqueueToSync,
        _tenantIdReader = tenantIdReader ?? _readActiveTenantId,
        _remote = remote;
@@ -35,8 +37,12 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
   final WorkOrderQueueWriter _queueWriter;
   final TenantIdReader _tenantIdReader;
   final WorkOrderRemoteDatasource? _remote;
+  final Future<Set<String>> Function() _deniedKeys;
 
   static String? _readActiveTenantId() => SyncContext.tenantId;
+
+  static Future<Set<String>> _readDeniedKeys() =>
+      SyncService.instance.noEditAccessKeys();
 
   static Future<void> _enqueueToSync(WorkOrderEntity order) {
     return SyncService.instance.enqueueUpsert(
@@ -62,6 +68,7 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
     description: value.description,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
+    createdByUserId: value.createdByUserId,
   );
 
   WorkOrderRecord _toRecord(WorkOrderEntity value) => WorkOrderRecord(
@@ -80,6 +87,7 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
     description: value.description,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
+    createdByUserId: value.createdByUserId,
   );
 
   /// Pull server work before returning the local list. This is deliberately
@@ -90,10 +98,24 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
     if (remote == null) return;
 
     try {
+      final denied = await _deniedKeys();
       for (final order in await remote.list()) {
         final local = _box.get(order.id);
-        if (local == null || order.updatedAt.isAfter(local.updatedAt)) {
+        if (local == null ||
+            order.updatedAt.isAfter(local.updatedAt) ||
+            denied.contains('$kWorkOrdersTable/${order.id}')) {
+          // Also when the server refused our edit (no edit access): take the
+          // server's version so no phantom edit is left behind.
           await _box.put(order.id, _toRecord(order));
+        } else if ((local.createdByUserId ?? '').isEmpty &&
+            (order.createdByUserId ?? '').isNotEmpty) {
+          // An admin gave a legacy work order an owner; keep the local edit.
+          await _box.put(
+            order.id,
+            _toRecord(_toEntity(local)
+                .copyWith(updatedAt: local.updatedAt)
+                .withOwner(order.createdByUserId)),
+          );
         }
       }
     } catch (error) {
@@ -169,6 +191,7 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
         description: description.trim(),
         createdAt: now,
         updatedAt: now,
+        createdByUserId: SyncContext.userId,
       ),
     );
   }

@@ -66,6 +66,11 @@ class ScheduledTask {
   @HiveField(16)
   final String address;
 
+  /// Who created the task (auth user id). Null on rows written before
+  /// ownership existed (legacy).
+  @HiveField(17)
+  final String? createdByUserId;
+
   const ScheduledTask({
     required this.id,
     required this.tenantId,
@@ -84,6 +89,7 @@ class ScheduledTask {
     this.siteCode = '',
     this.siteGrade = '',
     this.address = '',
+    this.createdByUserId,
   });
 
   ScheduledTask copyWith({
@@ -104,6 +110,7 @@ class ScheduledTask {
     String? siteCode,
     String? siteGrade,
     String? address,
+    String? createdByUserId,
   }) {
     return ScheduledTask(
       id: id ?? this.id,
@@ -123,6 +130,7 @@ class ScheduledTask {
       siteCode: siteCode ?? this.siteCode,
       siteGrade: siteGrade ?? this.siteGrade,
       address: address ?? this.address,
+      createdByUserId: createdByUserId ?? this.createdByUserId,
     );
   }
 }
@@ -160,13 +168,14 @@ class ScheduledTaskAdapter extends TypeAdapter<ScheduledTask> {
       siteCode: fields[14] as String? ?? '',
       siteGrade: fields[15] as String? ?? '',
       address: fields[16] as String? ?? '',
+      createdByUserId: fields[17] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, ScheduledTask obj) {
     writer
-      ..writeByte(17)
+      ..writeByte(18)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -200,6 +209,8 @@ class ScheduledTaskAdapter extends TypeAdapter<ScheduledTask> {
       ..writeByte(15)
       ..write(obj.siteGrade)
       ..writeByte(16)
-      ..write(obj.address);
+      ..write(obj.address)
+      ..writeByte(17)
+      ..write(obj.createdByUserId);
   }
 }

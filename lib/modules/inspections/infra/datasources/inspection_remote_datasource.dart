@@ -85,6 +85,7 @@ class InspectionRemoteDatasource {
 
     return InspectionEntity(
       id: m['id'].toString(),
+      createdByUserId: _nonEmpty(json['created_by']),
       createdAt: DateTime.tryParse(m['created_at'] ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(
               m['client_updated_at'] ?? m['updated_at'] ?? '') ??
@@ -165,6 +166,11 @@ class InspectionRemoteDatasource {
     );
   }
 
+  static String? _nonEmpty(Object? v) {
+    final s = v?.toString().trim();
+    return s == null || s.isEmpty ? null : s;
+  }
+
   Map<String, dynamic> _inspectionToJson(InspectionEntity e) =>
       toSupabaseJson(e);
 
@@ -189,6 +195,10 @@ class InspectionRemoteDatasource {
       'updated_at': e.updatedAt.toIso8601String(),
       'client_updated_at': e.updatedAt.toIso8601String(),
       if (SyncContext.userId != null) 'updated_by': SyncContext.userId,
+      // Only sent when known. The database stamps the signed-in user on first
+      // insert and never lets an update change it, so this is informational.
+      if (e.createdByUserId != null && e.createdByUserId!.isNotEmpty)
+        'created_by': e.createdByUserId,
       'payload': inspectionPayload(e),
     };
   }

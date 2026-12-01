@@ -142,6 +142,17 @@ class AppPreferencesService {
     await box.put('$_permissionOverridesPrefix$scope', value);
   }
 
+  /// Cached record shares (who each inspection, job, task... is shared with)
+  /// for one signed-in user, so edit access can be judged offline. [scope] is
+  /// `tenant:user`. A cache of what the server said.
+  Object? recordSharesCache(String scope) =>
+      _boxIfOpen?.get('record_shares_cache:$scope');
+
+  Future<void> setRecordSharesCache(String scope, Object value) async {
+    final box = await _ensureBox();
+    await box.put('record_shares_cache:$scope', value);
+  }
+
   /// Time of the last sync run that finished with no failures.
   DateTime? get lastSyncedAt {
     final raw = _boxIfOpen?.get(_lastSyncedAtKey);

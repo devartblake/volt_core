@@ -13,6 +13,9 @@ import 'package:voltcore/core/theme/status_colors.dart';
 
 import '../../../schedule/presenter/pages/schedule_task_page.dart';
 import '../../../schedule/presenter/widgets/dialogs/schedule_dialog.dart';
+import '../../../permissions/domain/record_access.dart';
+import '../../../permissions/presenter/record_access_providers.dart';
+import '../../../permissions/presenter/record_access_widgets.dart';
 import '../../domain/entities/inspection_entity.dart';
 import '../widgets/finish_sheet.dart';
 import '../../infra/models/inspection.dart';
@@ -82,6 +85,11 @@ class InspectionDetailPage extends ConsumerWidget {
 
     // Effectively-final binding so closures below can use it non-nullably.
     final Inspection ins = found;
+    final canEdit = ref.watch(recordAccessProvider).canEdit(
+          RecordType.inspection,
+          ins.id,
+          createdBy: ins.createdByUserId,
+        );
 
     // Re-anchor the stored path to the current app-data root (iOS containers
     // change across updates), then check existence.
@@ -144,6 +152,15 @@ class InspectionDetailPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    RecordAccessPanel(
+                      type: RecordType.inspection,
+                      recordId: ins.id,
+                      createdBy: ins.createdByUserId,
+                      onOwnerSet: (userId) {
+                        ins.createdByUserId = userId;
+                        ins.save();
+                      },
+                    ),
                     Row(
                       children: [
                         Container(
@@ -366,6 +383,7 @@ class InspectionDetailPage extends ConsumerWidget {
             inspection: ins,
             resolvedPdfPath: resolvedPdfPath,
             hasPdf: hasPdf,
+            canEdit: canEdit,
           ),
         ),
       ),
@@ -427,8 +445,11 @@ class _PdfActionButton extends ConsumerStatefulWidget {
     required this.inspection,
     required this.resolvedPdfPath,
     required this.hasPdf,
+    this.canEdit = true,
   });
 
+  /// Generating a PDF writes to the record, so it needs edit access.
+  final bool canEdit;
   final Inspection inspection;
   final String resolvedPdfPath;
   final bool hasPdf;
@@ -525,7 +546,8 @@ class _PdfActionButtonState extends ConsumerState<_PdfActionButton> {
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
       ),
-      onPressed: widget.hasPdf ? _open : _generate,
+      onPressed:
+          widget.hasPdf ? _open : (widget.canEdit ? _generate : null),
     );
   }
 }

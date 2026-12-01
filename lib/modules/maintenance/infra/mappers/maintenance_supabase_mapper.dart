@@ -37,6 +37,10 @@ Map<String, dynamic> maintenanceJobRow(MaintenanceRecord r) {
     'updated_at': r.updatedAt.toIso8601String(),
     'client_updated_at': r.updatedAt.toIso8601String(),
     if (SyncContext.userId != null) 'updated_by': SyncContext.userId,
+    // Informational: the database stamps the signed-in user on first insert
+    // and refuses any later change.
+    if (r.createdByUserId != null && r.createdByUserId!.isNotEmpty)
+      'created_by': r.createdByUserId,
   };
 }
 
@@ -219,6 +223,7 @@ MaintenanceRecord maintenanceRecordFromSupabaseRows({
     id: _text(job['id']),
     createdAt: _date(job['created_at']) ?? DateTime.now(),
     updatedAt: _date(job['updated_at']) ?? DateTime.now(),
+    createdByUserId: _nullableText(job['created_by']),
   )
   ..inspectionId = _nullableText(data['inspection_id'])
   ..siteCode = _text(data['site_code'])

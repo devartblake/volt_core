@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'file_backup_service.dart';
+import 'permission_denied.dart';
 import 'sync_operation.dart';
 import 'sync_queue.dart';
 
@@ -37,6 +38,7 @@ class SyncDrainer {
     DateTime Function()? now,
     this.onProgress,
     this.onError,
+    this.onPermissionDenied,
   }) : _now = now ?? DateTime.now;
 
   final SyncQueueStore store;
@@ -52,6 +54,11 @@ class SyncDrainer {
 
   /// Debug hook for failed items.
   final void Function(Object error, SyncOperation op)? onError;
+
+  /// Called when the server refused an edit to an owned record for lack of
+  /// permission. The op is failed at once (no retries, no backoff) and the pass
+  /// moves on, so one refused edit never holds up the rest of the queue.
+  final void Function(SyncOperation op)? onPermissionDenied;
 
   bool _running = false;
   bool _again = false;
@@ -105,6 +112,21 @@ class SyncDrainer {
         await store.remove(op.id);
       } catch (e) {
         failed++;
+        if (isOwnedRecordWrite(op) && isPermissionDeniedError(e)) {
+          // A permission decision, not a glitch: retrying cannot change it.
+          op.attempts = maxAttempts;
+          op.status = SyncOpStatus.failed;
+          op.updatedAt = _now();
+          op.lastError = kNoEditAccessMessage;
+          await store.save(op);
+          onPermissionDenied?.call(op);
+          if (kDebugMode) {
+            debugPrint('[Sync] ${op.entityId} refused (no edit access): $e');
+          }
+          if (++n % 10 == 0) await onProgress?.call();
+          if (gap > Duration.zero) await Future<void>.delayed(gap);
+          continue;
+        }
         op.attempts += 1;
         op.updatedAt = _now();
         op.lastError = e.toString();

@@ -22,6 +22,9 @@ import '../widgets/section_operational_use.dart';
 import '../widgets/section_post_inspection.dart';
 import '../widgets/section_materials.dart';
 import '../widgets/section_signatures.dart';
+import '../../../permissions/domain/record_access.dart';
+import '../../../permissions/presenter/record_access_providers.dart';
+import '../../../permissions/presenter/record_access_widgets.dart';
 import '../../../load_test/presenter/widgets/section_load_test.dart';
 import '../../../../core/services/photos/photo_attachment.dart';
 import '../../../../shared/presenter/widgets/photo_attachments_section.dart';
@@ -185,6 +188,13 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
       );
     }
 
+    // Ownership gate: only the creator, an admin, someone it was shared with,
+    // or anyone for a legacy record may change it. Otherwise it opens view only.
+    final canEdit = ref.watch(recordAccessProvider).canEdit(
+          RecordType.inspection,
+          inspection.id,
+          createdBy: inspection.createdByUserId,
+        );
     final unanswered = unansweredItems(inspection);
     final savedParts = ref
         .watch(materialItemsProvider(MaterialOwner.inspection(id: inspection.id)))
@@ -291,6 +301,11 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
         key: _formKey,
         child: Column(
           children: [
+            if (!canEdit)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: ViewOnlyBanner(createdBy: inspection.createdByUserId),
+              ),
             FinishBar(
               completion: completion,
               onTap: () => _showFinishSheet(completion, unanswered),
@@ -304,7 +319,9 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
                 SingleChildScrollView(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16),
-                  child: wide
+                  child: ReadOnlyScope(
+                    readOnly: !canEdit,
+                    child: wide
                       ? Wrap(
                     spacing: 16,
                     runSpacing: 16,
@@ -318,6 +335,7 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
                         .toList(),
                   )
                       : Column(children: children),
+                  ),
                 ),
 
                 // Saving overlay driven by controller state
@@ -342,7 +360,9 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
           ],
         ),
       ),
-      bottomBar: SafeArea(
+      bottomBar: !canEdit
+          ? const SizedBox.shrink()
+          : SafeArea(
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           decoration: BoxDecoration(

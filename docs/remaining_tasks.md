@@ -43,6 +43,8 @@ All files below have been run and verified unless noted.
 | `20261113100000_apprentice_role.sql`, `20261113110000_divisions.sql` | The `apprentice` role value; divisions table and `division_id` on members | applied and verified |
 | `20261114100000_member_permission_overrides.sql`, `20261114110000_member_divisions.sql` | Per-user permission overrides; several divisions per user | applied (tables confirmed) |
 | `20261115100000_digest_opt_out.sql` | `user_profiles.daily_digest_opt_out` for the Settings "Email me the daily summary" switch (no policy change) | **to run** |
+| `20261116100000_record_ownership.sql` | **Run 1st of 2.** Owner column (`created_by`) on inspections, maintenance jobs, work orders, schedule tasks; owner trigger; `record_shares`; `can_edit_record` and friends; `set_record_owner`; `company_member_names`. Changes nothing for users by itself | **to run** |
+| `20261116110000_record_ownership_policies.sql` | **Run 2nd.** Update and delete policies on those four tables and their child tables now ask `can_edit_record`. Drops five hand-made `FOR ALL` policies found on the live database (see [record_ownership.md](record_ownership.md)). Stops without changing anything if any other update / delete policy is found. Then run `supabase/manual/test_record_ownership.sql` (ends with an error that is the report) | **to run** |
 | `20260825200000_vehicle_asset_checks.sql` | Fleet depots, disclaimers, signed asset receipts and lines, work order links | applied (tables confirmed); seeds run (depot confirmed) |
 
 Edge Functions: `invite-user` (needs redeploy, see A), `retention-cleanup` and `daily-digest` are deployed (dry-run by default, return 401 without credentials). The deployed copies are comment-stripped and import shared code from `./_shared/`; the repo files are authoritative. A command-line deploy would realign them.
@@ -60,6 +62,7 @@ Edge Functions: `invite-user` (needs redeploy, see A), `retention-cleanup` and `
 - **Server rules:** create a purchase order (number should change from "Number pending" to `PO-####` after sync), approve a generator profile change, edit the same record from two devices (stale-write guard), check the audit log page after a few changes, and view job cost on Job Needs.
 - **New screens:** fleet asset receipt end to end (header, scroll-to-end disclaimer, driver signature, dispatch counter-signature, missing tool alert, PDF); Permissions screen; Divisions manager and multi-select; apprentice limits (no signature pads, no completing or deleting).
 - **Earlier unviewed screens:** Orders, Locations and transfers, Movements and usage report, Parts approvals, schedule Day / Week, equipment two-pane, Documents hub, signature pads in dark mode.
+- **Record ownership (after both migrations):** with two accounts, create an inspection / maintenance job / job / task on one, open it on the other (banner "View only", nothing editable), share it from the first (Share access), confirm the second can now edit, and that an admin can always edit. Check an old record shows "No owner recorded" for the admin and Set owner works. Edit offline as the second user after the share is removed and look for "Not saved: you no longer have edit access" in the sync centre.
 - **Vehicle inspections:** save one real vehicle inspection to prove the upload end to end.
 - **First run after the merge:** the app now asks for camera, photo and location permissions.
 
@@ -78,6 +81,7 @@ Done since the last update: Generator Fleet Readiness, analytics graphs, brand t
 
 | Area | Gap |
 |---|---|
+| Record ownership | Inspections are not pulled down from the cloud (only maintenance, jobs and tasks are), so another person's inspection is only viewable on a device that has it. List rows do not yet show a "View only" marker. Schedule assign / reschedule from the calendar views is blocked by the database for someone else's task, but the buttons there are not hidden yet. Parts issued to a job that someone else owns are still allowed (stock ledger untouched). |
 | Permissions | Overrides and the apprentice limits are **app-side only**. An Allow on something the database refuses for that role (for example manage inventory for a technician) shows the buttons and the write fails. Fleet override also changes whether a user sees all vehicles or only their own. |
 | Stale-write guard | Skips a stale update silently. A device clock more than 2 minutes off can still lose edits. Not yet checked live that a skipped upsert returns success to the app's queue. |
 | Truck stock | "Own truck first" is enforced in the app only. |

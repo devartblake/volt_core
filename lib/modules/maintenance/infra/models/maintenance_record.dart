@@ -315,6 +315,11 @@ class MaintenanceRecord extends HiveObject {
   @HiveField(120)
   DateTime? checkInAt;
 
+  /// Who created the record (auth user id). Null on rows written before
+  /// ownership existed: legacy, editable by anyone who could edit it before.
+  @HiveField(121)
+  String? createdByUserId;
+
   MaintenanceRecord({
     required this.id,
     this.inspectionId,
@@ -433,6 +438,7 @@ class MaintenanceRecord extends HiveObject {
     this.checkInLongitude,
     this.checkInAccuracyM,
     this.checkInAt,
+    this.createdByUserId,
     this.technicianSignaturePath = '',
     this.customerSignaturePath = '',
     DateTime? createdAt,

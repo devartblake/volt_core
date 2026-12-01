@@ -29,6 +29,7 @@ class WorkOrderRecord {
     this.description = '',
     this.vehicleId,
     this.assetCheckLineId,
+    this.createdByUserId,
   });
 
   @HiveField(0)
@@ -66,6 +67,10 @@ class WorkOrderRecord {
   /// site". Without it the only link would be words typed into the title.
   @HiveField(14)
   final String? assetCheckLineId;
+
+  /// Who created it (auth user id). Null on rows written before ownership.
+  @HiveField(15)
+  final String? createdByUserId;
 }
 
 class WorkOrderRecordAdapter extends TypeAdapter<WorkOrderRecord> {
@@ -94,13 +99,14 @@ class WorkOrderRecordAdapter extends TypeAdapter<WorkOrderRecord> {
       updatedAt: fields[12] as DateTime,
       vehicleId: fields[13] as String?,
       assetCheckLineId: fields[14] as String?,
+      createdByUserId: fields[15] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, WorkOrderRecord value) {
     writer
-      ..writeByte(15)
+      ..writeByte(16)
       ..writeByte(0)..write(value.id)
       ..writeByte(1)..write(value.tenantId)
       ..writeByte(2)..write(value.title)
@@ -115,6 +121,7 @@ class WorkOrderRecordAdapter extends TypeAdapter<WorkOrderRecord> {
       ..writeByte(11)..write(value.createdAt)
       ..writeByte(12)..write(value.updatedAt)
       ..writeByte(13)..write(value.vehicleId)
-      ..writeByte(14)..write(value.assetCheckLineId);
+      ..writeByte(14)..write(value.assetCheckLineId)
+      ..writeByte(15)..write(value.createdByUserId);
   }
 }

@@ -130,6 +130,10 @@ class Inspection extends HiveObject {
   @HiveField(68) double? checkInAccuracyM;
   @HiveField(69) DateTime? checkInAt;
 
+  /// Who created the record (auth user id). Null on rows written before
+  /// ownership existed: legacy, editable by anyone who could edit it before.
+  @HiveField(70) String? createdByUserId;
+
   Inspection({
     required this.id,
     required this.createdAt,
@@ -201,6 +205,7 @@ class Inspection extends HiveObject {
     this.checkInLongitude,
     this.checkInAccuracyM,
     this.checkInAt,
+    this.createdByUserId,
   })  : checklistNotes = checklistNotes ?? <String, String>{},
         serviceDate = serviceDate ?? DateTime.now(),
         technicianSigDate = technicianSigDate ?? DateTime.now(),
@@ -298,6 +303,7 @@ extension InspectionHiveMapper on Inspection {
         checkInAccuracyM,
         checkInAt,
       ),
+      createdByUserId: createdByUserId,
     );
   }
 }
@@ -375,6 +381,7 @@ Inspection inspectionFromEntity(InspectionEntity e) {
     checkInLongitude: e.siteCheckIn?.longitude,
     checkInAccuracyM: e.siteCheckIn?.accuracyMeters,
     checkInAt: e.siteCheckIn?.capturedAt,
+    createdByUserId: e.createdByUserId,
   );
 }
 

@@ -6,6 +6,7 @@ import '../../../../core/services/pdf/pdf_service.dart';
 import '../../../../core/services/photos/photo_attachment.dart';
 import '../../../../core/services/photos/photo_service.dart';
 import '../../../../core/services/storage/pdf_library_service.dart';
+import '../../../../core/services/sync/sync_context.dart';
 import '../datasources/hive_boxes_maintenance.dart';
 import '../mappers/maintenance_supabase_mapper.dart';
 import '../models/maintenance_record.dart';
@@ -40,6 +41,7 @@ class MaintenanceRepo {
       id: id,
       inspectionId: inspectionId,
       dateOfService: DateTime.now(),
+      createdByUserId: SyncContext.userId,
     );
     _box.put(id, m);
     _queueUpsert(m);

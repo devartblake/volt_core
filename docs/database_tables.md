@@ -64,6 +64,8 @@ What is in the Supabase `public` schema, whether the app uses it, and what to do
 
 `parts_catalog` (163 rows), `asset_parts` (260), `job_material_lines` (6), `inventory_locations` (1), `inventory_movements` (0), `vendors` (1), `part_prices` (0), `purchase_orders` (1), `purchase_order_lines` (1), `profile_change_requests` (0), `vehicle_inspections` (3). Described in `materials_and_inventory_design.md` and `fleet_and_vehicle_assets_plan.md`.
 
+**Record ownership (2026-11-16, migrations `20261116100000_record_ownership.sql` and `20261116110000_record_ownership_policies.sql`).** `created_by uuid references auth.users on delete set null` on `inspections` and `maintenance_jobs` (the column already existed but the app never filled it) and new on `work_orders` and `schedule_tasks`. A trigger (`trg_05_record_owner`) stamps the signed-in user on insert (a client-supplied value is ignored) and makes the value immutable; only `set_record_owner()` (admin) can fill in a NULL. New table `record_shares` (`tenant_id`, `record_type` in inspection / maintenance / work_order / schedule_task, `record_id`, `user_id`, `granted_by`, `created_at`), primary key (`record_type`, `record_id`, `user_id`): company members read, the record's creator or an admin add and remove, audited, removed when the record is deleted. Functions: `can_edit_record`, `can_edit_parent_record`, `can_manage_record_shares`, `set_record_owner`, `company_member_names` (id and display name only, so any member can see who created a record). See [record_ownership.md](record_ownership.md).
+
 ## Older tables: do we need them?
 
 These came from the first version of the schema. Six are unused or legacy (the table below also lists `app_settings`, which is kept). **All are empty and small (16-48 KB each).**

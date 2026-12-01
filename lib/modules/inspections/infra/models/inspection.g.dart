@@ -87,13 +87,14 @@ class InspectionAdapter extends TypeAdapter<Inspection> {
       checkInLongitude: fields[67] as double?,
       checkInAccuracyM: fields[68] as double?,
       checkInAt: fields[69] as DateTime?,
+      createdByUserId: fields[70] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Inspection obj) {
     writer
-      ..writeByte(70)
+      ..writeByte(71)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -233,7 +234,9 @@ class InspectionAdapter extends TypeAdapter<Inspection> {
       ..writeByte(68)
       ..write(obj.checkInAccuracyM)
       ..writeByte(69)
-      ..write(obj.checkInAt);
+      ..write(obj.checkInAt)
+      ..writeByte(70)
+      ..write(obj.createdByUserId);
   }
 
   @override

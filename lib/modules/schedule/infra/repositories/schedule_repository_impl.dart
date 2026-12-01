@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 
 import '../../../../core/services/notifications/notification_service.dart';
+import '../../../../core/services/sync/sync_context.dart';
 import '../../../../core/services/sync/sync_service.dart';
 import '../../domain/entities/task_schedule_entity.dart';
 import '../../external/datasources/schedule_remote_datasource.dart'
@@ -70,6 +71,7 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
       notes: m.notes,
       createdAt: m.createdAt,
       updatedAt: m.updatedAt,
+      createdByUserId: m.createdByUserId,
     );
   }
 
@@ -92,6 +94,7 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
       notes: e.notes,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
+      createdByUserId: e.createdByUserId,
     );
   }
 
@@ -141,12 +144,25 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
       final remoteTasks =
           await remote.list(from: from, to: to).timeout(_remoteTimeout);
       _remoteRetryAt = null;
+      final denied = await SyncService.instance.noEditAccessKeys();
       for (final task in remoteTasks) {
         if (_deletedTaskIds.contains(task.id)) continue;
 
         final local = _box.get(task.id);
-        if (local == null || task.updatedAt.isAfter(local.updatedAt)) {
+        if (local == null ||
+            task.updatedAt.isAfter(local.updatedAt) ||
+            denied.contains('$kScheduleTasksTable/${task.id}')) {
+          // Also when the server refused our edit (no edit access): take the
+          // server's version so no phantom edit is left behind.
           await _box.put(task.id, _toModel(task));
+        } else if ((local.createdByUserId ?? '').isEmpty &&
+            (task.createdByUserId ?? '').isNotEmpty) {
+          // An admin gave a legacy task an owner (the row's updated_at does not
+          // move); take the owner without touching the local edit.
+          await _box.put(
+            task.id,
+            local.copyWith(createdByUserId: task.createdByUserId),
+          );
         }
       }
     } catch (e) {
@@ -181,7 +197,14 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
     _deletedTaskIds.remove(task.id);
 
     final isNew = _box.get(task.id) == null;
-    final updated = task.copyWith(updatedAt: DateTime.now());
+    // A brand-new task is owned by whoever creates it; an edit never changes
+    // the owner (the database enforces the same).
+    final updated = task.copyWith(
+      updatedAt: DateTime.now(),
+      createdByUserId: (isNew && (task.createdByUserId ?? '').isEmpty)
+          ? SyncContext.userId
+          : task.createdByUserId,
+    );
     await _box.put(updated.id, _toModel(updated));
     await _queueUpsert(updated, isNew: isNew);
 

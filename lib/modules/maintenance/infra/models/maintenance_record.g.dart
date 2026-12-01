@@ -136,6 +136,7 @@ class MaintenanceRecordAdapter extends TypeAdapter<MaintenanceRecord> {
       checkInLongitude: fields[118] as double?,
       checkInAccuracyM: fields[119] as double?,
       checkInAt: fields[120] as DateTime?,
+      createdByUserId: fields[121] as String?,
       createdAt: fields[109] as DateTime?,
       updatedAt: fields[110] as DateTime?,
     );
@@ -144,7 +145,7 @@ class MaintenanceRecordAdapter extends TypeAdapter<MaintenanceRecord> {
   @override
   void write(BinaryWriter writer, MaintenanceRecord obj) {
     writer
-      ..writeByte(121)
+      ..writeByte(122)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -386,7 +387,9 @@ class MaintenanceRecordAdapter extends TypeAdapter<MaintenanceRecord> {
       ..writeByte(119)
       ..write(obj.checkInAccuracyM)
       ..writeByte(120)
-      ..write(obj.checkInAt);
+      ..write(obj.checkInAt)
+      ..writeByte(121)
+      ..write(obj.createdByUserId);
   }
 
   @override

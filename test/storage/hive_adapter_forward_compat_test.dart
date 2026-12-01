@@ -96,7 +96,8 @@ void main() {
         InspectionEntity.newDraft().copyWith(address: 'Legacy row'),
       ),
       // Site check-in added fields 66-69.
-      currentFieldCount: 70,
+      // Ownership added field 70 (createdByUserId).
+      currentFieldCount: 71,
       // The release before the address split.
       fieldCountAtLastRelease: 61,
     ),
@@ -126,7 +127,8 @@ void main() {
       adapter: MaintenanceRecordAdapter(),
       sample: () => MaintenanceRecord(id: 'm1'),
       // Site check-in added fields 117-120.
-      currentFieldCount: 121,
+      // Ownership added field 121 (createdByUserId).
+      currentFieldCount: 122,
       fieldCountAtLastRelease: 117,
     ),
     _AdapterCase<ScheduledTask>(
@@ -143,7 +145,8 @@ void main() {
         createdAt: now,
         updatedAt: now,
       ),
-      currentFieldCount: 17,
+      // Ownership added field 17 (createdByUserId).
+      currentFieldCount: 18,
       fieldCountAtLastRelease: 17,
     ),
     _AdapterCase<WorkOrderRecord>(
@@ -160,7 +163,8 @@ void main() {
       ),
       // Phase 4 added vehicle_id and asset_check_line_id as 13 and 14, so a
       // work order written before the fleet receipt existed has 13.
-      currentFieldCount: 15,
+      // Ownership added field 15 (createdByUserId).
+      currentFieldCount: 16,
       fieldCountAtLastRelease: 13,
     ),
     _AdapterCase<VehicleRecord>(

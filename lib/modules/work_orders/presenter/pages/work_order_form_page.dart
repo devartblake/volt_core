@@ -7,6 +7,9 @@ import '../../../auth/presenter/sign_off_access.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../../admin/domain/entities/technician_entity.dart';
 import '../../../customers/customer_site_repository.dart';
+import '../../../permissions/domain/record_access.dart';
+import '../../../permissions/presenter/record_access_providers.dart';
+import '../../../permissions/presenter/record_access_widgets.dart';
 import '../../domain/entities/work_order_entity.dart';
 import '../../domain/entities/work_order_event.dart';
 import '../../infra/repositories/work_order_repository_impl.dart';
@@ -103,6 +106,15 @@ class _WorkOrderFormPageState extends ConsumerState<WorkOrderFormPage> {
     final directory = ref.watch(customerSiteDirectoryProvider);
     final equipment = ref.watch(equipmentListProvider);
     final assignees = ref.watch(workOrderAssigneesProvider);
+    // Ownership gate. The assignee counts as shared (they must be able to work
+    // the job they were given). A new job is always editable.
+    final canEdit = existing == null ||
+        ref.watch(recordAccessProvider).canEdit(
+              RecordType.workOrder,
+              existing.id,
+              createdBy: existing.createdByUserId,
+              assignedTo: existing.assignedToUserId,
+            );
     return AppPage(
       title: existing == null ? 'Create job' : 'Edit job',
       leading: IconButton(
@@ -115,6 +127,24 @@ class _WorkOrderFormPageState extends ConsumerState<WorkOrderFormPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (existing != null) ...[
+              RecordAccessPanel(
+                type: RecordType.workOrder,
+                recordId: existing.id,
+                createdBy: existing.createdByUserId,
+                assignedTo: existing.assignedToUserId,
+                onOwnerSet: (_) async {
+                  await ref.read(workOrderRepositoryProvider).list();
+                  ref.invalidate(workOrderProvider(existing.id));
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+            ReadOnlyScope(
+              readOnly: !canEdit,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             TextFormField(
               controller: _title,
               decoration: const InputDecoration(labelText: 'Job title'),
@@ -123,7 +153,8 @@ class _WorkOrderFormPageState extends ConsumerState<WorkOrderFormPage> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<WorkOrderPriority>(
-              initialValue: _priority,
+              isExpanded: true,
+        initialValue: _priority,
               decoration: const InputDecoration(labelText: 'Priority'),
               items: WorkOrderPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(priorityLabel(value)))).toList(),
               onChanged: (value) => setState(() => _priority = value ?? WorkOrderPriority.normal),
@@ -173,12 +204,17 @@ class _WorkOrderFormPageState extends ConsumerState<WorkOrderFormPage> {
               const SizedBox(height: 24),
               _AuditTimeline(orderId: existing.id),
             ],
+                ],
+              ),
+            ),
+            if (canEdit) ...[
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _saving ? null : () => _save(existing),
               icon: const Icon(Icons.save_outlined),
               label: Text(_saving ? 'Saving…' : 'Save job'),
             ),
+            ],
           ],
         ),
       ),
@@ -271,16 +307,19 @@ class _DirectorySelectors extends StatelessWidget {
     final assets = equipment.requireValue.where((asset) => siteId == null || asset.siteId == siteId).toList();
     return Column(children: [
       DropdownButtonFormField<String?>(
+        isExpanded: true,
         key: ValueKey('customer-$customerId'), initialValue: customerId, decoration: const InputDecoration(labelText: 'Customer'),
         items: [const DropdownMenuItem<String?>(value: null, child: Text('No customer selected')), ...data.customers.map((customer) => DropdownMenuItem<String?>(value: customer.id, child: Text(customer.name)))], onChanged: onCustomerChanged,
       ),
       const SizedBox(height: 16),
       DropdownButtonFormField<String?>(
+        isExpanded: true,
         key: ValueKey('site-$siteId'), initialValue: siteId, decoration: const InputDecoration(labelText: 'Service site'),
         items: [const DropdownMenuItem<String?>(value: null, child: Text('No site selected')), ...sites.map((site) => DropdownMenuItem<String?>(value: site.id, child: Text(site.siteCode.isEmpty ? site.address : site.siteCode)))], onChanged: onSiteChanged,
       ),
       const SizedBox(height: 16),
       DropdownButtonFormField<String?>(
+        isExpanded: true,
         key: ValueKey('asset-$assetId'), initialValue: assetId, decoration: const InputDecoration(labelText: 'Asset'),
         items: [const DropdownMenuItem<String?>(value: null, child: Text('No asset selected')), ...assets.map((asset) => DropdownMenuItem<String?>(value: asset.registryId ?? asset.id, child: Text(asset.name)))], onChanged: onAssetChanged,
       ),
@@ -311,6 +350,7 @@ class _AssigneeSelector extends StatelessWidget {
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
       data: (users) => DropdownButtonFormField<String?>(
+        isExpanded: true,
         key: ValueKey('assignee-$assignedToUserId'),
         initialValue: assignedToUserId,
         decoration: const InputDecoration(labelText: 'Assigned technician'),

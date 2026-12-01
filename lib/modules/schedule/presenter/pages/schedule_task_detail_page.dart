@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/route_paths.dart';
 import '../../../auth/presenter/sign_off_access.dart';
 import '../../../../shared/widgets/widgets.dart';
+import '../../../permissions/domain/record_access.dart';
+import '../../../permissions/presenter/record_access_providers.dart';
+import '../../../permissions/presenter/record_access_widgets.dart';
 import '../../domain/entities/task_schedule_entity.dart';
 import '../../../maintenance/presenter/controllers/maintenance_providers.dart';
 import '../../../maintenance/infra/datasources/maintenance_remote_datasource.dart';
@@ -55,6 +58,14 @@ class _TaskDetail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    // Ownership gate: the creator, an admin, someone it was shared with, the
+    // assignee, or anyone for a legacy task may change it.
+    final canEdit = ref.watch(recordAccessProvider).canEdit(
+          RecordType.scheduleTask,
+          item.id,
+          createdBy: item.createdByUserId,
+          assignedTo: item.assignedToUserId,
+        );
     return AppPage(
       title: 'Scheduled task',
       leading: IconButton(
@@ -65,6 +76,13 @@ class _TaskDetail extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          RecordAccessPanel(
+            type: RecordType.scheduleTask,
+            recordId: item.id,
+            createdBy: item.createdByUserId,
+            assignedTo: item.assignedToUserId,
+            onOwnerSet: (_) => ref.invalidate(scheduleTaskProvider(item.id)),
+          ),
           Text(
             item.title.isEmpty ? 'Scheduled task' : item.title,
             style: theme.textTheme.headlineSmall,
@@ -117,7 +135,8 @@ class _TaskDetail extends ConsumerWidget {
               icon: const Icon(Icons.open_in_new),
               label: const Text('Open source record'),
             ),
-          if (ref.watch(canAssignScheduleProvider) &&
+          if (canEdit &&
+              ref.watch(canAssignScheduleProvider) &&
               item.status != 'completed' &&
               item.status != 'cancelled') ...[
             const SizedBox(height: 12),
@@ -130,13 +149,16 @@ class _TaskDetail extends ConsumerWidget {
                       : 'Assign'),
             ),
           ],
-          if ((!ref.watch(canSignOffProvider) && _canComplete(item.status)) ||
-              (!ref.watch(canDeleteRecordsProvider) &&
-                  _canDelete(item.status))) ...[
+          if (canEdit &&
+              ((!ref.watch(canSignOffProvider) && _canComplete(item.status)) ||
+                  (!ref.watch(canDeleteRecordsProvider) &&
+                      _canDelete(item.status)))) ...[
             const SizedBox(height: 12),
             const SignOffRequiredNotice(),
           ],
-          if (_canComplete(item.status) && ref.watch(canSignOffProvider)) ...[
+          if (canEdit &&
+              _canComplete(item.status) &&
+              ref.watch(canSignOffProvider)) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => _setStatus(context, ref, item, 'completed'),
@@ -144,7 +166,7 @@ class _TaskDetail extends ConsumerWidget {
               label: const Text('Mark completed'),
             ),
           ],
-          if (_canCancel(item.status)) ...[
+          if (canEdit && _canCancel(item.status)) ...[
             const SizedBox(height: 12),
             TextButton.icon(
               onPressed: () => _setStatus(context, ref, item, 'cancelled'),
@@ -152,7 +174,7 @@ class _TaskDetail extends ConsumerWidget {
               label: const Text('Cancel task'),
             ),
           ],
-          if (_canReschedule(item.status)) ...[
+          if (canEdit && _canReschedule(item.status)) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => _reschedule(context, ref, item),
@@ -160,7 +182,9 @@ class _TaskDetail extends ConsumerWidget {
               label: const Text('Reschedule task'),
             ),
           ],
-          if (_canDelete(item.status) && ref.watch(canDeleteRecordsProvider)) ...[
+          if (canEdit &&
+              _canDelete(item.status) &&
+              ref.watch(canDeleteRecordsProvider)) ...[
             const SizedBox(height: 12),
             TextButton.icon(
               onPressed: () => _delete(context, ref, item),

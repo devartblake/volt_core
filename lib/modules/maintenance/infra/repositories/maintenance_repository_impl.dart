@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/services/pdf/pdf_prefs_service.dart';
 import '../../../../core/services/pdf/pdf_service.dart';
+import '../../../../core/services/sync/sync_context.dart';
 import '../../domain/entities/maintenance_job_entity.dart';
 import '../datasources/hive_boxes_maintenance.dart';
 import '../mappers/maintenance_supabase_mapper.dart';
@@ -106,6 +107,7 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     final rec = MaintenanceRecord(
       id: id,
       inspectionId: inspectionId,
+      createdByUserId: SyncContext.userId,
     )
       ..createdAt = now
       ..updatedAt = now;
@@ -129,6 +131,7 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
         completed: job.isCompleted,
         requiresFollowUp: job.requiresFollowUp,
         followUpNotes: job.followUpNotes ?? '',
+        createdByUserId: SyncContext.userId,
         createdAt: job.createdAt,
         updatedAt: job.updatedAt ?? DateTime.now(),
       );

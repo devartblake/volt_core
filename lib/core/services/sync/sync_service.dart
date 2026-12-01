@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -10,6 +11,7 @@ import '../storage/web_file_store.dart';
 import 'file_backup_service.dart';
 import 'last_synced_tracker.dart';
 import 'sync_context.dart';
+import 'permission_denied.dart';
 import 'sync_drainer.dart';
 import 'sync_operation.dart';
 import 'sync_queue.dart';
@@ -218,7 +220,25 @@ class SyncService {
     dispatch: (op) => _dispatch(_client!, op),
     onProgress: _refreshCounts,
     onError: _debugExplainIfRlsDenied,
+    onPermissionDenied: (op) => _refreshCounts(),
   );
+
+  /// `table/id` keys of edits the server refused for lack of edit access.
+  /// Lists use it to take the server's version of those records instead of
+  /// keeping a local edit that can never be saved. Empty when the queue is
+  /// unavailable.
+  Future<Set<String>> noEditAccessKeys() async {
+    try {
+      // Never open the box from here (it is opened by init at startup).
+      if (!Hive.isBoxOpen(SyncQueue.boxName)) return const {};
+      return {
+        for (final op in await _queue.all())
+          if (isNoEditAccessFailure(op)) op.entityId,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
 
   /// Snapshot of everything queued, oldest first (for the sync centre).
   Future<List<SyncOperation>> queuedOperations() => _queue.all();

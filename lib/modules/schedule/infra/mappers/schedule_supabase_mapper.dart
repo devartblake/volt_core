@@ -42,6 +42,10 @@ Map<String, dynamic> scheduleTaskToSupabaseJson(
     'notes': e.notes,
     'created_at': e.createdAt.toIso8601String(),
     'updated_at': e.updatedAt.toIso8601String(),
+    // Informational: the database stamps the signed-in user on first insert
+    // and refuses any later change.
+    if (e.createdByUserId != null && e.createdByUserId!.isNotEmpty)
+      'created_by': e.createdByUserId,
   };
 }
 

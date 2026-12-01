@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/services/location/site_check_in.dart';
+import '../../../../core/services/sync/sync_context.dart';
 
 /// Domain entity for a generator inspection.
 ///
@@ -122,6 +123,11 @@ class InspectionEntity {
   /// User assigned to perform this inspection (Supabase auth user id), if any.
   final String? assignedToUserId;
 
+  /// Who created this inspection (Supabase auth user id). Null for records
+  /// made before ownership existed (legacy: editable by anyone who could edit
+  /// it before). The database stamps it on first sync; never changed by edits.
+  final String? createdByUserId;
+
   InspectionEntity({
     required this.id,
     required this.createdAt,
@@ -195,6 +201,7 @@ class InspectionEntity {
     this.nextDueAt,
     this.tenantId = '',
     this.assignedToUserId,
+    this.createdByUserId,
   }) : scheduledAt = scheduledAt ?? serviceDate;
 
   InspectionEntity copyWith({
@@ -271,6 +278,7 @@ class InspectionEntity {
     DateTime? nextDueAt,
     String? tenantId,
     String? assignedToUserId,
+    String? createdByUserId,
   }) {
     return InspectionEntity(
       id: id ?? this.id,
@@ -353,6 +361,7 @@ class InspectionEntity {
       nextDueAt: nextDueAt ?? this.nextDueAt,
       tenantId: tenantId ?? this.tenantId,
       assignedToUserId: assignedToUserId ?? this.assignedToUserId,
+      createdByUserId: createdByUserId ?? this.createdByUserId,
     );
   }
 
@@ -428,6 +437,7 @@ class InspectionEntity {
       pdfPath: '',
       checklistNotes: const {},
       siteCheckIn: null,
+      createdByUserId: SyncContext.userId,
       // all other fields rely on their default values from the constructor
     );
   }

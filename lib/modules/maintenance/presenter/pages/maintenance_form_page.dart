@@ -30,6 +30,9 @@ import '../widgets/section_maint_post_service.dart';
 import '../widgets/section_maint_parts.dart';
 import '../widgets/section_maint_signatures.dart';
 import '../../../../shared/widgets/widgets.dart';
+import '../../../permissions/domain/record_access.dart';
+import '../../../permissions/presenter/record_access_providers.dart';
+import '../../../permissions/presenter/record_access_widgets.dart';
 
 class MaintenanceFormPage extends ConsumerStatefulWidget {
   final String? id;
@@ -449,6 +452,12 @@ class _MaintenanceFormPageState extends ConsumerState<MaintenanceFormPage>
     );
     final sections = _buildSections(m);
     final busy = _isSaving || _isGeneratingPdf;
+    // Ownership gate (creator, admin, shared, assignee n/a, or legacy).
+    final canEdit = ref.watch(recordAccessProvider).canEdit(
+          RecordType.maintenance,
+          m.id,
+          createdBy: m.createdByUserId,
+        );
 
     return PopScope(
       // Edits are autosaved as a draft, so leaving never loses work; this
@@ -467,7 +476,9 @@ class _MaintenanceFormPageState extends ConsumerState<MaintenanceFormPage>
             : 'Edit Maintenance Record',
         showSearch: false,
         actions: [
-          if (busy)
+          if (!canEdit)
+            const SizedBox.shrink()
+          else if (busy)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
               child: Center(child: LoadingIndicator.inline()),
@@ -502,10 +513,18 @@ class _MaintenanceFormPageState extends ConsumerState<MaintenanceFormPage>
                       currentStep: _currentStep,
                       onTap: _goTo,
                     ),
+                  if (!canEdit)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: ViewOnlyBanner(createdBy: m.createdByUserId),
+                    ),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      child: sections[_currentStep].widget,
+                      child: ReadOnlyScope(
+                        readOnly: !canEdit,
+                        child: sections[_currentStep].widget,
+                      ),
                     ),
                   ),
                 ],
@@ -537,6 +556,7 @@ class _MaintenanceFormPageState extends ConsumerState<MaintenanceFormPage>
           onNext: () => _goTo(_currentStep + 1),
           canComplete: ref.watch(canSignOffProvider),
           onFinish: () => _confirmAndSave(progress),
+          viewOnly: !canEdit,
         ),
       ),
     );
@@ -862,8 +882,11 @@ class _ActionBar extends StatelessWidget {
     required this.onNext,
     required this.onFinish,
     this.canComplete = true,
+    this.viewOnly = false,
   });
 
+  /// View only: stepping through is allowed, saving or finishing is not.
+  final bool viewOnly;
   final int index;
   final int count;
   final bool busy;
@@ -901,7 +924,9 @@ class _ActionBar extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Flexible(
-                child: last
+                child: last && viewOnly
+                    ? const SizedBox.shrink()
+                    : last
                     ? FilledButton.icon(
                         onPressed: busy ? null : onFinish,
                         icon: busy

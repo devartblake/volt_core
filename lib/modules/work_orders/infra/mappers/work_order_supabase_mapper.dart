@@ -18,6 +18,10 @@ Map<String, dynamic> workOrderToSupabaseJson(WorkOrderEntity order) => {
   'description': order.description,
   'created_at': order.createdAt.toIso8601String(),
   'updated_at': order.updatedAt.toIso8601String(),
+  // Informational: the database stamps the signed-in user on first insert and
+  // refuses any later change.
+  if (order.createdByUserId != null && order.createdByUserId!.isNotEmpty)
+    'created_by': order.createdByUserId,
 };
 
 /// Converts a row read from `public.work_orders` to the offline-first domain
@@ -42,6 +46,7 @@ WorkOrderEntity workOrderFromSupabaseJson(Map<String, dynamic> row) {
         DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     updatedAt: _dateTime(row['updated_at']) ??
         DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    createdByUserId: _nullableString(row['created_by']),
   );
 }
 

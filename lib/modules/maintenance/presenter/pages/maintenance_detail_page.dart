@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/services/photos/photo_attachment.dart';
 import '../../../../shared/presenter/widgets/photo_attachments_section.dart';
+import '../../../permissions/domain/record_access.dart';
+import '../../../permissions/presenter/record_access_providers.dart';
+import '../../../permissions/presenter/record_access_widgets.dart';
 import '../../domain/maintenance_progress.dart';
 import '../../infra/models/maintenance_record.dart';
 import '../controllers/maintenance_providers.dart';
@@ -54,10 +57,17 @@ class MaintenanceDetailPage extends ConsumerWidget {
     );
     }
 
+    final canEdit = ref.watch(recordAccessProvider).canEdit(
+          RecordType.maintenance,
+          rec.id,
+          createdBy: rec.createdByUserId,
+        );
+
     return AppPage(
       title: '',
       titleWidget: Text(rec.siteCode.isEmpty ? 'Maintenance Detail' : rec.siteCode),
       actions: [
+          if (canEdit)
           PopupMenuButton(
             icon: const Icon(Icons.more_vert),
             itemBuilder: (context) => [
@@ -115,13 +125,27 @@ class MaintenanceDetailPage extends ConsumerWidget {
         ],
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: _DetailBody(rec: rec),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RecordAccessPanel(
+              type: RecordType.maintenance,
+              recordId: rec.id,
+              createdBy: rec.createdByUserId,
+              onOwnerSet: (userId) {
+                rec.createdByUserId = userId;
+                rec.save();
+              },
+            ),
+            _DetailBody(rec: rec),
+          ],
+        ),
       ),
       // The things you do with a finished record stay in reach while reading
       // a long one, instead of icons at the top of the screen.
       bottomBar: _DetailActionBar(
         rec: rec,
-        onEdit: () => context.push('/maintenance/new?id=$id'),
+        onEdit: canEdit ? () => context.push('/maintenance/new?id=$id') : null,
         onPrint: () => printMaintenancePdfWithFeedback(context, repo, rec),
         onExport: () => exportMaintenancePdfWithFeedback(context, repo, rec),
       ),
@@ -793,7 +817,8 @@ class _DetailActionBar extends StatelessWidget {
   });
 
   final MaintenanceRecord rec;
-  final VoidCallback onEdit;
+  /// Null when the user may not change the record (view only): no Edit.
+  final VoidCallback? onEdit;
   final VoidCallback onPrint;
   final VoidCallback onExport;
 
@@ -809,6 +834,7 @@ class _DetailActionBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Row(
             children: [
+              if (onEdit != null) ...[
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: onEdit,
@@ -823,6 +849,7 @@ class _DetailActionBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              ],
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: onPrint,

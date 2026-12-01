@@ -58,6 +58,10 @@ class TaskScheduleEntity extends Equatable {
   /// Notes
   final String? notes;
 
+  /// Who created the task (auth user id). Null for tasks made before
+  /// ownership existed (legacy: editable by anyone who could edit it before).
+  final String? createdByUserId;
+
   const TaskScheduleEntity({
     required this.id,
     required this.scheduledAt,
@@ -76,6 +80,7 @@ class TaskScheduleEntity extends Equatable {
     this.status = 'pending',
     this.tenantId = '',
     this.notes,
+    this.createdByUserId,
   });
 
   /// Pass [clearAssignee] to deliberately remove the assignee (a null
@@ -99,6 +104,7 @@ class TaskScheduleEntity extends Equatable {
     String? status,
     String? tenantId,
     String? notes,
+    String? createdByUserId,
   }) {
     return TaskScheduleEntity(
       id: id ?? this.id,
@@ -119,6 +125,7 @@ class TaskScheduleEntity extends Equatable {
       status: status ?? this.status,
       tenantId: tenantId ?? this.tenantId,
       notes: notes ?? this.notes,
+      createdByUserId: createdByUserId ?? this.createdByUserId,
     );
   }
 
@@ -141,5 +148,6 @@ class TaskScheduleEntity extends Equatable {
     status,
     tenantId,
     notes,
+    createdByUserId,
   ];
 }

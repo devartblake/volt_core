@@ -9,6 +9,8 @@ Add a line under **Unreleased** with every change worth telling a user about;
 
 ### Added
 
+- Record ownership: the person who creates an inspection, maintenance job, job (work order) or schedule task keeps full access to it; everyone else in the company can view it but not change it. Admins can always change it, and the creator or an admin can "Share access" with named people for that one record. Assigned jobs and tasks can be worked by whoever they are assigned to. A record opens "View only" with a banner ("Created by Sam. Ask them or an admin to share it with you."). Existing records have no owner recorded and stay editable by everyone until an admin sets one ("Set owner"). Needs `20261116100000_record_ownership.sql` then `20261116110000_record_ownership_policies.sql`
+- Sync centre: an edit the server refuses because you no longer have edit access shows "Not saved: you no longer have edit access to this record" and is not retried
 - Admins see a "Parts cost" row (total, parts count, "N not priced", tap for the lines) under Parts & Materials on an inspection or maintenance record once parts have been issued to it. Admin only by role (not a permission override); not added to PDFs
 - Settings, Notifications: admins, supervisors and dispatchers can switch off the daily summary email ("Email me the daily summary"; needs a connection; run `20261115100000_digest_opt_out.sql`)
 - Division names now show under each technician's name in the Assign technician sheet and on the dashboard's "Who is on what today" card
@@ -23,6 +25,8 @@ Add a line under **Unreleased** with every change worth telling a user about;
 
 ### Changed
 
+- Supervisors and dispatchers can no longer edit other people's inspections, maintenance jobs, jobs or tasks just because of their role; share the record with them or make them admins
+- The job form's dropdowns no longer overflow at large text sizes
 - New Core Ring logo and navy/grey/white colour theme, with matching light and dark modes (`docs/branding.md`)
 - PDF footer shows the A&S Electric company logo (pale, on the navy band) before the company name; PDFs do not use the app logo
 

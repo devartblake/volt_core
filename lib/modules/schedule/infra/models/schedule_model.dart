@@ -21,6 +21,7 @@ class ScheduleTaskModel {
   final String? sourceId;
   final String? assignedToUserId;
   final String? notes;
+  final String? createdByUserId;
 
   const ScheduleTaskModel({
     required this.id,
@@ -40,6 +41,7 @@ class ScheduleTaskModel {
     this.sourceId,
     this.assignedToUserId,
     this.notes,
+    this.createdByUserId,
   });
 
   factory ScheduleTaskModel.fromEntity(TaskScheduleEntity e) {
@@ -61,6 +63,7 @@ class ScheduleTaskModel {
       sourceId: e.sourceId,
       assignedToUserId: e.assignedToUserId,
       notes: e.notes,
+      createdByUserId: e.createdByUserId,
     );
   }
 
@@ -83,6 +86,7 @@ class ScheduleTaskModel {
       sourceId: sourceId,
       assignedToUserId: assignedToUserId,
       notes: notes,
+      createdByUserId: createdByUserId,
     );
   }
 
@@ -105,6 +109,9 @@ class ScheduleTaskModel {
       sourceId: json['source_id']?.toString(),
       assignedToUserId: json['assigned_to_user_id']?.toString(),
       notes: json['notes']?.toString(),
+      createdByUserId: (json['created_by']?.toString().trim().isEmpty ?? true)
+          ? null
+          : json['created_by'].toString(),
     );
   }
 
@@ -127,6 +134,7 @@ class ScheduleTaskModel {
       'source_id': sourceId,
       'assigned_to_user_id': assignedToUserId,
       'notes': notes,
+      if (createdByUserId != null) 'created_by': createdByUserId,
     };
   }
 }
