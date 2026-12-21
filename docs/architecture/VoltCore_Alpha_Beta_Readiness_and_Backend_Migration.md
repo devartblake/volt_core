@@ -10,6 +10,8 @@
 
 ## 1. Repository snapshot
 
+> **Update 2026-12-21.** The table below is the snapshot of 9 November and is kept as written. Since then: PR #78 (fleet asset receipts, permissions, site check-in) was **merged on 12 November**; there are no open pull requests; the live generator pilot was reported complete by the owner on 21 December (issue #77 is still open and should be closed with the signoff details, so the pilot rows and checklist below are historical); `main` is at `39fc1b7` with CI green. Later work (record ownership, in-app updates, notifications, cloud inspection search) and the current task list are in [`../remaining_tasks.md`](../remaining_tasks.md).
+
 | Indicator | Verified status on November 9, 2026 |
 |---|---|
 | Default branch | `main` |
@@ -35,7 +37,7 @@
 | Generator inspections and maintenance | Implemented | Offline-to-online field signoff |
 | PDFs and document evidence | Implemented | Cross-device availability and parity |
 | Tenant access control | Implemented through Supabase | Backend authorization replacement and security tests |
-| Fleet management | Partial, with open PR #78 | Mergeability, migrations, device testing |
+| Fleet management | Implemented (PR #78 merged 2026-11-12) | Device testing, receipt disclaimer check, iOS `pod install` |
 | Inventory and purchasing | Work documented; maturity varies | Ledger correctness, access control, deployed-code verification |
 | Dedicated backend | Proposed | Build, deploy, migrate, certify |
 | Alpha/Beta release | Not certified | Acceptance criteria below |
@@ -52,7 +54,7 @@ Merged PRs #71–#76 established technician launch, draft resume, durable report
 
 ### Fleet expansion
 
-[PR #78](https://github.com/devartblake/volt_core/pull/78) adds signed asset receipts, permissions and site check-in. Its description reports 496/496 tests passing, but the PR is **open and not mergeable**. It identifies five database migrations that were not executed in its authoring environment; do not assume their live deployment state from the PR description. The receipt disclaimer must also be checked against the original paper document before collecting signatures. iOS pod installation and location-related store disclosures need validation.
+[PR #78](https://github.com/devartblake/volt_core/pull/78) adds signed asset receipts, permissions and site check-in. Its description reports 496/496 tests passing, and the PR was **merged on 12 November 2026** (it was open and not mergeable when this was written). It identifies five database migrations that were not executed in its authoring environment; do not assume their live deployment state from the PR description. The receipt disclaimer must also be checked against the original paper document before collecting signatures. iOS pod installation and location-related store disclosures need validation.
 
 ### Additional work noted in repository documents
 
@@ -255,7 +257,7 @@ flowchart LR
 6. Introduce a Flutter backend selection abstraction; migrate one small vertical slice end-to-end.
 7. Publish a Supabase dependency inventory, migration matrix, and rollback runbook.
 
-**Parallel track:** execute the live generator pilot in issue #77 and address PR #78 mergeability/migration risks. Do not allow new feature work to displace field certification or core data integrity.
+**Parallel track:** execute the live generator pilot in issue #77 (PR #78 has since been merged; its migrations are recorded as applied in `remaining_tasks.md`). Do not allow new feature work to displace field certification or core data integrity.
 
 ## 9. Reference links
 

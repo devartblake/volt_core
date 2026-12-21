@@ -105,7 +105,7 @@ Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: analyze, test, a re
 - schedule-task detail routing and inspection-to-maintenance handoff;
 - schedule-deletion tombstone repair so stale remote refreshes cannot resurrect deleted tasks.
 
-### Phase 3 — automated implementation complete / manual pilot pending
+### Phase 3 — complete (on-device pilot reported done 21 December 2026)
 
 Delivered capabilities include:
 
@@ -132,7 +132,7 @@ Delivered capabilities include:
 - tenant-admin member/role management;
 - inspection address normalization, explicit YES/NO presentation, and per-checklist-item conclusions.
 
-Automated Phase 3 gates and database hardening are complete. Live Supabase verification confirms both `generator-inspection` and `generator-maintenance` are installed and published at revision 1 for the A&S Electric pilot tenant. No template responses exist yet, so the remaining Phase 3 gate is to start and certify the controlled pilot.
+Automated Phase 3 gates and database hardening are complete. Live Supabase verification confirms both `generator-inspection` and `generator-maintenance` are installed and published at revision 1 for the A&S Electric pilot tenant. The controlled on-device pilot was reported complete on 21 December 2026; the signoff issue (#77) remains to be closed.
 
 ## Work since September (to 1 December 2026)
 
@@ -152,7 +152,7 @@ What is still open, the SQL still to run and the known gaps are in [`docs/remain
 
 ## Generator template pilot
 
-The template execution path remains **off by default**. Enable it only for a controlled pilot:
+The template execution path remains **off by default** behind a build flag, even though the pilot is done; making it the default is a pending decision (see `docs/remaining_tasks.md`). To enable it:
 
 ```bash
 flutter run -d edge \
@@ -168,7 +168,7 @@ flutter build web \
 
 Rollback is the inverse: omit the define or set it to `false`. Legacy inspection/maintenance routes and reports remain available.
 
-The generator packs are already installed in the live A&S Electric tenant. Pilot certification must now cover:
+The generator packs are already installed in the live A&S Electric tenant. Pilot certification covered:
 
 - first generator-inspection response;
 - online→offline work and autosave;

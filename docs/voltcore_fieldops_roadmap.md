@@ -1,5 +1,11 @@
 # Voltcore FieldOps — Expansion & Efficiency Roadmap
 
+> **Status note, 2026-12-21.** This document describes the position on 3 September 2026 and has not been rewritten. What has changed since:
+> - The Phase 3 live pilot is **complete**: The owner reported on 2026-12-21 that the on-device pilot is complete. GitHub issue #77 is still open and should be closed with the date and tested commit. Sections below that call the pilot pending or remaining are the September text. Phase 4 may begin.
+> - Phase 5 "parts and truck inventory" is **built** (see `materials_and_inventory_design.md`). Estimates, customer portal and reliability dashboards are not started.
+> - A simple nightly `retention-cleanup` server function is deployed in dry-run and not scheduled. It is not the staged enforcement design described here, which is not started.
+> - Work outside these phases (UI revamp, fleet receipts, roles and permissions, record ownership, in-app updates) and the single current task list are in [`remaining_tasks.md`](remaining_tasks.md).
+
 ## Purpose
 
 Voltcore began as an offline-first standby-generator inspection and maintenance application. The FieldOps roadmap expands that foundation into a reusable, tenant-safe field-service and compliance platform for customers, sites, assets, work orders, inspections, maintenance, evidence, signed reports, operational tooling, and additional service verticals.
@@ -28,8 +34,8 @@ flowchart TD
 | --- | --- | --- | --- |
 | Phase 1 | Complete | Tenant-safe scheduling, generic asset vocabulary, local-first persistence, durable sync conventions. | Environment-by-environment operational verification only. |
 | Phase 2 | Complete / rollout validation | Customer/site directory, generic asset registration, work-order lifecycle, schedule details, audit events, dispatch views, maintenance handoff. | Continue real-user rollout verification. |
-| Phase 3 | Automated implementation complete / manual pilot pending | Versioned templates, management UI, generic renderer, offline response lifecycle, generator packs/adapters, generic PDFs, Documents integration, report links, technician runtime, RBAC/settings hardening. Generator inspection and maintenance revision 1 are installed/published in A&S Electric. | Start the controlled inspection/maintenance pilot, then complete offline/restart, PDF parity, sync, exact-revision, and rollback certification. |
-| Phase 4 | Planned | First reusable electrical template packs. | Begins only after Phase 3 pilot signoff. |
+| Phase 3 | Complete; on-device pilot reported done 2026-12-21 | Versioned templates, management UI, generic renderer, offline response lifecycle, generator packs/adapters, generic PDFs, Documents integration, report links, technician runtime, RBAC/settings hardening. Generator inspection and maintenance revision 1 are installed/published in A&S Electric. | Start the controlled inspection/maintenance pilot, then complete offline/restart, PDF parity, sync, exact-revision, and rollback certification. |
+| Phase 4 | Planned, unblocked | First reusable electrical template packs. | Not started. |
 | Phase 5 | Planned | Operations and commercial tooling. | Follows Phase 4 foundation. |
 | Phase 6 | Planned | Additional service verticals. | Follows stabilization of earlier phases. |
 
@@ -225,7 +231,7 @@ PR #52 was the independent schedule-deletion consistency repair.
 - [x] generator inspection template installed/published in A&S Electric
 - [x] generator maintenance template installed/published in A&S Electric
 
-### Manual A&S Electric pilot — remaining
+### Manual A&S Electric pilot — reported complete 2026-12-21
 
 1. Build/run with `VOLTCORE_GENERATOR_TEMPLATE_PILOT=true`.
 2. Start the first generator-inspection response while online.
@@ -255,7 +261,7 @@ After Phase 3 certification:
 
 ## Phase 5 — Operations and commercial tools
 
-- parts and truck inventory;
+- parts and truck inventory (**built**, November 2026);
 - estimates/approvals;
 - customer portal;
 - reliability and service dashboards.

@@ -633,7 +633,7 @@ clauses above the signature line actually achieve.
 ## Vehicle inspections sync (2026-11-09)
 
 Daily, weekly and monthly walk-around inspections now sync to Supabase.
-Migration `supabase/migrations/20261109100000_vehicle_inspections.sql` (to run)
+Migration `supabase/migrations/20261109100000_vehicle_inspections.sql` (applied)
 creates `vehicle_inspections` (typed columns plus a `payload jsonb` with the
 full inspection, `set_updated_at` trigger). RLS: any tenant member reads; the
 inspector (`inspector_user_id = auth.uid()`) or an admin, supervisor or

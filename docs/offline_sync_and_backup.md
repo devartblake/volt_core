@@ -147,8 +147,10 @@ queue (`reject_profile_change` exists for symmetry but the app does not call it)
 
 ## Notes / follow-ups
 
-- Sync is currently **push-only** (local → cloud). Pull/merge from the cloud can
-  reuse the existing `fetchInspections()` remote datasource.
+- Sync is no longer push-only (updated 2026-12-21). Maintenance records, jobs
+  (work orders), schedule tasks and vehicle inspections are pulled from the
+  cloud and merged. Inspections are still not pulled in bulk; they are fetched
+  one at a time through Find inspections (see "Sync centre and offline banner").
 - The queue drains on connectivity changes and on each enqueue (see "Draining
   the queue" below). For long
   background windows, consider `workmanager` for periodic drains.

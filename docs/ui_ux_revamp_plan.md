@@ -245,7 +245,7 @@ Done:
 
 Still open:
 
-- Migration `supabase/migrations/20261109100000_vehicle_inspections.sql` is written but **to run** (not applied). Until it is run, vehicle inspections queue and show the badge but the upload fails and retries.
+- ~~Migration `supabase/migrations/20261109100000_vehicle_inspections.sql` to run.~~ Applied: the live `vehicle_inspections` table holds rows (see `database_tables.md`). Saving one real vehicle inspection end to end is still on the tablet test list in `remaining_tasks.md`.
 - A second device sees an uploaded vehicle inspection record, but its signature and photo file paths point at the first device's files; the image files are backed up separately and how they display on another device is not verified.
 - Transitions: a section change that keeps the old page underneath may slide instead of fading; not checked on a device.
 - Inspections: the finish rule and delete roles are defined (section 9, "Inspection finish rule"); the "unanswered" list (site code, grade, address, unticked checklist items without a note, customer name, both signatures) stays as secondary "Also missing" information and does not gate finishing. Delete is limited to admin and dispatcher (app and, once the migration is run, cloud). Not yet widget-tested: the swipe-right schedule action.

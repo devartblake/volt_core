@@ -1,6 +1,6 @@
 # Remaining tasks
 
-Last updated 2026-12-13 (covers commits up to 2026-12-01). This lists what is still open, who owns it, and the decisions already made. Detail lives in the design docs linked from [README.md](README.md). A tour of the screens is in [app_tour.md](app_tour.md).
+Last updated 2026-12-21 (covers commits up to 2026-12-01). Sections I and J bring in the open work recorded in the other docs, so this is the one list to work from. This lists what is still open, who owns it, and the decisions already made. Detail lives in the design docs linked from [README.md](README.md). A tour of the screens is in [app_tour.md](app_tour.md).
 
 ## Decisions recorded
 
@@ -77,6 +77,8 @@ Edge Functions: `invite-user` (needs redeploy, see A), `retention-cleanup` and `
 
 ## E. Features not started
 
+The roadmap phases (electrical template packs, estimates, customer portal, more verticals, staged retention enforcement) and the dedicated backend proposal are in section J.
+
 1. **Compliance calendar**: weekly, monthly and annual recurring checks for emergency generators with reminders. Confirm intervals against NFPA 110 and your contracts first.
 2. **Run-hour or date maintenance triggers.**
 3. **Remote monitoring**: needs controller data and hardware; not recommended unless customers ask.
@@ -134,3 +136,44 @@ Done since the last update: Generator Fleet Readiness, analytics graphs, brand t
 - **Older tables:** see [database_tables.md](database_tables.md). Four unused tables are safe to drop before real users (take a backup first); `technicians` and `role_assignments` stay until the admin code stops reading them.
 - Not committed on purpose: `.mcp.json` (your change) and `assets/Shop Steward Procurement Tracker.xlsx` (business data).
 - Everything else is on GitHub (`main`), last commit 2026-12-01, CI green. PR #78 (fleet phase 4) is merged. There are no tags or releases yet.
+
+## I. Phase 3 generator template pilot: done
+
+The on-device pilot of the template-driven generator inspection and maintenance forms (readiness, offline and restart recovery, completion lock, PDF, sync, revision lock, PDF comparison with the legacy report, rollback) was reported complete by the owner on 2026-12-21. The steps are in [phase3_pilot_certification_runbook.md](phase3_pilot_certification_runbook.md). What follows from it:
+
+| Task | Why |
+|---|---|
+| **Close GitHub issue #77** | It is the signoff issue and is still open. Add the date, the commit that was tested and who ran it, so the certification has a record. |
+| **Decide when the template forms become the default** | The forms are still behind `VOLTCORE_GENERATOR_TEMPLATE_PILOT`, off in normal and release builds. The legacy forms stay as the rollback path until you switch. |
+| **Phase 4 can begin** | The roadmap held the first electrical template packs until this signoff (section J). |
+
+## J. From the other docs
+
+**Small code items**
+
+| Item | Source |
+|---|---|
+| `/tech-dashboard` is still a route that nothing navigates to. Remove the route, its constants, its `route_roles` entry and the page, or wire it into the navigation. | [routing_audit.md](routing_audit.md) |
+| `test/inspections/pdf_export_test.dart` is flaky inside the full suite (a temp directory is removed while the sync queue writes); it passes alone. | [ui_ux_revamp_plan.md](ui_ux_revamp_plan.md) |
+| The Signatures section builds a `ListTile` inside a coloured box, which Flutter flags in debug. | [ui_ux_revamp_plan.md](ui_ux_revamp_plan.md) |
+| The swipe-right schedule action on inspections has no widget test. | [ui_ux_revamp_plan.md](ui_ux_revamp_plan.md) |
+| Page transitions, Generator Fleet Readiness and Analytics have not been seen on a real device (add to the tablet pass in section D). | [ui_ux_revamp_plan.md](ui_ux_revamp_plan.md) |
+| The upload queue drains only on a connectivity change or a new save; consider `workmanager` for periodic drains. | [offline_sync_and_backup.md](offline_sync_and_backup.md) |
+| Replacing or removing a part photo leaves the old file in storage. | [materials_and_inventory_design.md](materials_and_inventory_design.md) |
+
+**Decisions wanted**
+
+| Question | Source |
+|---|---|
+| Is a retention period needed for signed fleet asset receipts? None is enforced today. | [fleet_and_vehicle_assets_plan.md](fleet_and_vehicle_assets_plan.md) section 9 |
+| Is real push notification (FCM, APNs, device tokens, store disclosure) worth building? See also E5. | [fleet_and_vehicle_assets_plan.md](fleet_and_vehicle_assets_plan.md) section 9 |
+| Replace Supabase with a dedicated .NET backend? This is a proposal with a 10-item first step; nothing is started. | [architecture/](architecture/VoltCore_Alpha_Beta_Readiness_and_Backend_Migration.md) |
+
+**Roadmap, now that the pilot is done (none started)**
+
+- **Phase 4 (next):** template packs for ATS / transfer switch, switchgear / panel / transformer, emergency lighting and exit signs.
+- **Phase 5:** estimates and approvals, customer portal, reliability and service dashboards (parts and truck inventory is built).
+- **Phase 6:** UPS, EV charging, energy storage and solar, selected facilities assets.
+- **Staged retention enforcement:** eligibility engine, holds, dependency manifests, preview queue, dry-run disposition, grace period, certified purge with audit. Until then the deployed `retention-cleanup` stays in dry-run.
+
+Detail: [voltcore_fieldops_roadmap.md](voltcore_fieldops_roadmap.md) and [voltcore_phase3_onward_and_retention_action_plan.md](voltcore_phase3_onward_and_retention_action_plan.md).

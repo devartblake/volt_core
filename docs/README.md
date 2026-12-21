@@ -10,7 +10,7 @@
 | [release_versioning.md](release_versioning.md) | How the app version is numbered, when to bump which part, the pilot and production stages, release steps |
 | [branding.md](branding.md) | The Core Ring logo, its variants and usage rules, and the full light/dark colour palette with contrast ratios |
 | [tools.md](tools.md) | How to use the scripts in `tool/` (xlsx inspector, UTF-8 scan, tablet and sign-in helpers, footer builder) |
-| [remaining_tasks.md](remaining_tasks.md) | What is still open, decisions made, SQL to run, your tasks, bigger features and known gaps |
+| [remaining_tasks.md](remaining_tasks.md) | What is still open, decisions made, SQL to run, your tasks, bigger features, known gaps, the Phase 3 pilot and open items gathered from the other docs |
 | [database_tables.md](database_tables.md) | Every Supabase table: what it holds, row counts, whether the app uses it, and what to do about the older ones |
 | [record_ownership.md](record_ownership.md) | Who can change an inspection, maintenance job, job or task: creator, admins, shared people, assignees, the supervisor reschedule exception; legacy records; sync behaviour; the SQL to run |
 | [app_updates.md](app_updates.md) | In-app updates on Android: publishing a release from a tag, the signing key, moving a tablet onto release builds, limits |

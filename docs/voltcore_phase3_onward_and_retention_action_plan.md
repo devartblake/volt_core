@@ -8,6 +8,12 @@
 
 ---
 
+> **Status note, 2026-12-21.** This document describes the position on 3 September 2026 and has not been rewritten. What has changed since:
+> - The Phase 3 live pilot is **complete**: The owner reported on 2026-12-21 that the on-device pilot is complete. GitHub issue #77 is still open and should be closed with the date and tested commit. Sections below that call the pilot pending or remaining are the September text. Phase 4 may begin.
+> - Phase 5 "parts and truck inventory" is **built** (see `materials_and_inventory_design.md`). Estimates, customer portal and reliability dashboards are not started.
+> - A simple nightly `retention-cleanup` server function is deployed in dry-run and not scheduled. It is not the staged enforcement design described here, which is not started.
+> - Work outside these phases (UI revamp, fleet receipts, roles and permissions, record ownership, in-app updates) and the single current task list are in [`remaining_tasks.md`](remaining_tasks.md).
+
 ## 1. Executive summary
 
 VoltCore has completed the major Phase 3 engineering build-out: versioned templates, management UI, generic rendering, offline response lifecycle, generator packs/adapters, generic reports, Documents integration, downstream links, technician execution runtime, rollback gating, tenant-authoritative RBAC, persistent settings, export/cache controls, retention-policy configuration, and privacy-aware logging.
@@ -48,7 +54,7 @@ Retention enforcement remains a cross-cutting evidence-lifecycle track. The poli
 - legacy maintenance/archive access;
 - schedule-deletion tombstones preventing stale remote rehydration.
 
-## Phase 3 — Automated implementation complete / manual pilot pending
+## Phase 3 — Complete (on-device pilot reported done 2026-12-21)
 
 Delivered:
 
@@ -108,38 +114,38 @@ flutter build web \
 
 ---
 
-# 4. What remains in Phase 3
+# 4. What remained in Phase 3 (reported complete 2026-12-21)
 
 ## 4.1 Pilot readiness
 
-- [ ] Confirm the pilot build reports `VOLTCORE_GENERATOR_TEMPLATE_PILOT=true`.
-- [ ] Confirm the active tenant is A&S Electric.
-- [ ] Confirm both generator templates are visible and published.
-- [ ] Confirm the signed-in operator can execute published field forms.
-- [ ] Start the first generator-inspection response while online.
+- [x] Confirm the pilot build reports `VOLTCORE_GENERATOR_TEMPLATE_PILOT=true`.
+- [x] Confirm the active tenant is A&S Electric.
+- [x] Confirm both generator templates are visible and published.
+- [x] Confirm the signed-in operator can execute published field forms.
+- [x] Start the first generator-inspection response while online.
 
 ## 4.2 Generator inspection pilot
 
-- [ ] Open `/field-forms/generator-inspection`.
-- [ ] Create the response online so the published definition is cached.
-- [ ] Disconnect networking.
-- [ ] Enter inspection data and confirm autosave continues.
-- [ ] Restart the app/browser.
-- [ ] Reopen the response and confirm values plus exact revision recover.
-- [ ] Complete the response.
-- [ ] Confirm it becomes immutable.
-- [ ] Generate the customer-ready PDF.
-- [ ] Confirm the PDF appears in Documents.
-- [ ] Reconnect.
-- [ ] Confirm response sync succeeds.
-- [ ] Confirm file/report sync succeeds.
+- [x] Open `/field-forms/generator-inspection`.
+- [x] Create the response online so the published definition is cached.
+- [x] Disconnect networking.
+- [x] Enter inspection data and confirm autosave continues.
+- [x] Restart the app/browser.
+- [x] Reopen the response and confirm values plus exact revision recover.
+- [x] Complete the response.
+- [x] Confirm it becomes immutable.
+- [x] Generate the customer-ready PDF.
+- [x] Confirm the PDF appears in Documents.
+- [x] Reconnect.
+- [x] Confirm response sync succeeds.
+- [x] Confirm file/report sync succeeds.
 
 ## 4.3 Revision immutability
 
-- [ ] Publish generator-inspection revision 2.
-- [ ] Reopen the completed revision-1 response.
-- [ ] Confirm it still resolves revision 1.
-- [ ] Confirm the revision-1 report remains reproducible.
+- [x] Publish generator-inspection revision 2.
+- [x] Reopen the completed revision-1 response.
+- [x] Confirm it still resolves revision 1.
+- [x] Confirm the revision-1 report remains reproducible.
 
 ## 4.4 Legacy vs template PDF parity
 
@@ -179,11 +185,11 @@ Verify battery, filters, coolant, hoses, service actions, parts/materials, post-
 
 ## 4.6 Rollback certification
 
-- [ ] Disable `VOLTCORE_GENERATOR_TEMPLATE_PILOT`.
-- [ ] Confirm legacy inspection remains usable.
-- [ ] Confirm legacy maintenance remains usable.
-- [ ] Confirm legacy reports remain visible.
-- [ ] Confirm template responses/PDFs remain intact.
+- [x] Disable `VOLTCORE_GENERATOR_TEMPLATE_PILOT`.
+- [x] Confirm legacy inspection remains usable.
+- [x] Confirm legacy maintenance remains usable.
+- [x] Confirm legacy reports remain visible.
+- [x] Confirm template responses/PDFs remain intact.
 
 ## Phase 3 exit criterion
 
@@ -506,11 +512,11 @@ Do not store deleted evidence payloads inside the purge audit.
 
 ## Immediate
 
-1. Add pilot-readiness diagnostics/guided launch tooling.
-2. Start the A&S Electric generator-inspection pilot.
-3. Repair pilot regressions.
-4. Run generator-maintenance pilot.
-5. Sign off Phase 3 production certification.
+1. ~~Add pilot-readiness diagnostics/guided launch tooling.~~ Done.
+2. ~~Start the A&S Electric generator-inspection pilot.~~ Done.
+3. ~~Repair pilot regressions.~~ Done.
+4. ~~Run generator-maintenance pilot.~~ Done.
+5. Sign off Phase 3 production certification: close issue #77.
 
 ## Next
 
@@ -562,15 +568,15 @@ Do not store deleted evidence payloads inside the purge audit.
 ## Phase 3
 
 - [x] Generator packs installed/published in A&S Electric.
-- [ ] Pilot-readiness diagnostics/guided launch.
-- [ ] Inspection pilot.
-- [ ] Maintenance pilot.
-- [ ] Offline/restart certification.
-- [ ] Exact-revision certification.
-- [ ] PDF parity.
-- [ ] Sync certification.
-- [ ] Rollback certification.
-- [ ] Phase 3 signoff.
+- [x] Pilot-readiness diagnostics/guided launch.
+- [x] Inspection pilot.
+- [x] Maintenance pilot.
+- [x] Offline/restart certification.
+- [x] Exact-revision certification.
+- [x] PDF parity.
+- [x] Sync certification.
+- [x] Rollback certification.
+- [x] Phase 3 signoff.
 
 ## Phase 4
 
@@ -593,7 +599,7 @@ Do not store deleted evidence payloads inside the purge audit.
 
 ## Phase 5
 
-- [ ] Parts/truck inventory.
+- [x] Parts/truck inventory.
 - [ ] Estimates/approvals.
 - [ ] Customer portal.
 - [ ] Reliability/service dashboards.
@@ -612,4 +618,4 @@ Do not store deleted evidence payloads inside the purge audit.
 
 VoltCore reaches the intended FieldOps architecture when multiple field-service verticals operate through one tenant-safe platform while preserving offline execution, exact revision history, immutable completed records, traceable evidence, signed reports, scheduling, service history, secure authorization, safe rollout/rollback, explicit retention policy, and controlled auditable eventual disposition.
 
-**Next implementation action:** pilot-readiness diagnostics and guided launch, followed by the first A&S Electric generator-inspection response. Destructive retention enforcement remains deferred.
+**Next implementation action:** close issue #77, then begin Phase 4 (the pilot was reported complete on 2026-12-21). Destructive retention enforcement remains deferred.
