@@ -4,6 +4,7 @@ Volt Core is the A&S Electric app for generator inspections, maintenance, schedu
 
 - Version: **0.9.0+1** (see [release_versioning.md](release_versioning.md)).
 - Theme: the **Core Ring** brand theme (navy, grey and white) in light and dark modes.
+- Text last updated **2026-12-13**. Screens added after the screenshots (Permissions, Divisions, record sharing and the "View only" banner, the notifications bell, Find inspections, App updates) are described in "What changed recently" but have no pictures yet.
 - Screenshots: taken on **2026-11-08** on the Samsung test tablet (portrait, 1320 x 2112), signed in as an admin, in light mode unless the section says dark. Pictures are reduced to 640 px wide.
 - Test data only: this tablet holds a copy of the real generator inspections, a small parts catalog (163 parts, all at 0 on hand) and two trucks. Some screens are empty because that data does not exist yet. The pages say so where it happens.
 - Privacy: the signed-in user's name, e-mail addresses, phone numbers, technician and driver names, vehicle plates and the Account card are covered with grey boxes in the pictures. Site codes, site addresses and generator makes and models are left in.
@@ -16,9 +17,17 @@ From `git log`, [CHANGELOG.md](../CHANGELOG.md) and the design docs, newest firs
 
 | When | Change |
 |---|---|
-| Latest | PDF footer shows the A&S Electric company logo in a pale colour; PDFs no longer use the app logo |
-| Latest | Core Ring brand theme in light and dark, `AppLogo`, [branding.md](branding.md); new app icon, splash and store art |
-| Latest | Database tables reference ([database_tables.md](database_tables.md)) and a follow-up foreign-key index migration |
+| 2026-12-01 | In-app updates on Android: update icon on the dashboard, "App updates" row in Settings, checksum-checked install; signed release builds published from a tag ([app_updates.md](app_updates.md)) |
+| 2026-12-01 | Find inspections: search the company's inspections in the cloud from the Inspections list; one is downloaded only when opened |
+| 2026-12-01 | Supervisors can reassign or reschedule tasks they did not create; the creator gets a message under the new notifications bell on the dashboard |
+| 2026-12-01 | Record ownership: the creator and admins change a record, everyone else sees "View only"; "Share access" per record ([record_ownership.md](record_ownership.md)) |
+| 2026-11-12 | Admin-only "Parts cost" row on inspection and maintenance records; division names in the Assign technician sheet; daily summary email switch in Settings |
+| 2026-11-12 | Fleet phase 4: signed asset receipts, site check-in, device permissions |
+| 2026-11-08 | Apprentice role, company divisions (several per person), per-user permission overrides |
+| 2026-11-08 | Server side: purchase order numbers, one-step profile approval, stale-write guard, audit log, job cost, invite by email, retention cleanup and daily summary |
+| 2026-11-08 | PDF footer shows the A&S Electric company logo in a pale colour; PDFs no longer use the app logo |
+| 2026-11-08 | Core Ring brand theme in light and dark, `AppLogo`, [branding.md](branding.md); new app icon, splash and store art |
+| 2026-11-08 | Database tables reference ([database_tables.md](database_tables.md)) and a follow-up foreign-key index migration |
 | 2026-11-08 | Analytics: graphs on every small number card and on inspections, grades, jobs, maintenance, workload and parts |
 | 2026-11-08 | Generator Fleet Readiness dashboard (new), later renamed, with a sideways attention row and card graphs |
 | 2026-11-08 | Version 0.9.0+1: the app shows its real version; bump tool, changelog, versioning policy |
@@ -415,34 +424,25 @@ Work in the database and the code under the screens. States come from [remaining
 | Housekeeping policies and indexes (vehicle inspection reads, policy speed-ups, 17 foreign-key indexes) | Applied 2026-11-08 and checked | [remaining_tasks.md](remaining_tasks.md) section B |
 | Inspection delete policy (admins and dispatchers) | Applied 2026-11-08 and checked | [remaining_tasks.md](remaining_tasks.md) section B |
 | Part images column | Applied 2026-11-08 and checked | [remaining_tasks.md](remaining_tasks.md) section B |
-| Two extra foreign-key indexes (`20261110130000_fk_index_fixes.sql`) | Listed as "to run" | [remaining_tasks.md](remaining_tasks.md) section B |
+| Two extra foreign-key indexes (`20261110130000_fk_index_fixes.sql`) | Applied and checked | [remaining_tasks.md](remaining_tasks.md) section B |
 | Inventory, vendors, orders, truck stock and approvals tables | See the migration table | [materials_and_inventory_design.md](materials_and_inventory_design.md) section 21 |
-| Supabase advisors review (security and speed) | Done; findings and what was left alone are listed | [remaining_tasks.md](remaining_tasks.md) section F |
+| Supabase advisors review (security and speed) | Done; findings and what was left alone are listed | [remaining_tasks.md](remaining_tasks.md) section G |
 | Every Supabase table described, with an older-table review | Done | [database_tables.md](database_tables.md) |
 | Version numbering, bump tool, release steps | Done | [release_versioning.md](release_versioning.md) |
 | Scripts in `tool/` (tablet driver, UTF-8 scan, footer builder) | Done | [tools.md](tools.md) |
 | Offline queue, sync centre, 100-item stall fix | Done | [offline_sync_and_backup.md](offline_sync_and_backup.md) |
 
-### In progress
+### Finished since the screenshots
 
-Other work is being built right now and is **not finished**. None of it is part of the pictures above.
-
-- Purchase order numbers issued by the server.
-- Approving a profile change as one atomic step (today it is two steps).
-- A guard against stale writes (an old copy overwriting newer data).
-- Nightly retention cleanup and a daily summary e-mail (server functions; they are not live until deployed and scheduled).
-- Inviting a technician by e-mail from the Technicians page.
-- An audit log page: who deleted or changed inspections, prices, vendors, orders, stock and roles.
-- Job cost: the parts cost of each job at the last price paid.
+Everything that was listed here as in progress on 2026-11-08 is now built: server-assigned purchase order numbers, one-step profile approval, the stale-write guard, the audit log page, job cost, invite by e-mail, and the retention cleanup and daily summary functions (deployed in dry-run; **not scheduled yet**). Built after that: the apprentice role, divisions, permission overrides, fleet asset receipts, record ownership and sharing, the notifications inbox, Find inspections, signed release builds and in-app updates.
 
 ## Still open
 
-Summary of [remaining_tasks.md](remaining_tasks.md):
+Summary of [remaining_tasks.md](remaining_tasks.md), which is the list to trust:
 
+- **SQL to run:** the daily summary opt-out, the two record ownership files, supervisor reschedule and notifications, and app releases (section B gives the order).
+- **Setup only you can do:** back up the release signing key; add the `SUPABASE_SERVICE_ROLE_KEY` secret on GitHub and tag the first release; move each tablet onto a release build once; redeploy `invite-user`; set the cron and e-mail secrets and schedule the two server functions; check the receipt disclaimer wording; turn on leaked-password protection and rotate the two exposed passwords.
 - **Your data tasks:** enter opening stock counts, minimums, vendors and prices; finish the spreadsheet import (three generators, Q313, Q680 and Q419, have no make, model or serial); replace generic part names with descriptions; save one real vehicle inspection to confirm upload end to end.
 - **BusyBusy:** ask what its API and Zapier actions allow before deciding any integration.
-- **Security:** turn on leaked-password protection in Supabase and rotate the two passwords that appeared in an earlier chat; fill in the technician sign-in for testing.
-- **Database:** run `20261110130000_fk_index_fixes.sql`; tighten `inspections_update` (any tenant member can update any inspection) and review six callable functions.
-- **Bigger features not started:** compliance calendar (check intervals against NFPA 110 first), run-hour maintenance triggers, remote monitoring (not recommended unless customers ask), BusyBusy integration.
-- **Known gaps:** "own truck first" is enforced in the app only; removing an item already marked used does not reverse its stock; purchase orders cannot gain a line after creation and share is text only; vehicle inspection files on a second device point at the first device's paths; the dev sign-in code is gated only by the build flag; several screens were still unchecked on a tablet when that list was written (section E there); Documents and inspection lists are not paged.
-- **Housekeeping:** the PDF export test was flaky in the full suite and needs confirming; nothing has been pushed to GitHub.
+- **Bigger features not started:** compliance calendar (check intervals against NFPA 110 first), run-hour maintenance triggers, remote monitoring (not recommended unless customers ask), BusyBusy integration, real push notifications.
+- **Known gaps:** the task detail page does not yet offer Assign and Reschedule to a supervisor on someone else's task; permission overrides and apprentice limits are enforced in the app only; "own truck first" is enforced in the app only; removing an item already marked used does not reverse its stock; purchase orders cannot gain a line after creation and share is text only; vehicle inspection files on a second device point at the first device's paths; the dev sign-in code is gated only by the build flag; Documents and inspection lists are not paged; many newer screens have not been checked on a tablet (section D there).

@@ -208,6 +208,17 @@ the local last write. A locally deleted id is not brought back by a pull.
 Photos and signature images already upload as files through the existing photo
 and signature backup paths; the row only stores the signature file paths.
 
+**Refused edits (record ownership).** When the server refuses a queued edit
+because the user may no longer change that record (database error 42501), the
+sync centre shows "Not saved: you no longer have edit access to this record",
+the item is not retried and the rest of the queue carries on. See
+[record_ownership.md](record_ownership.md).
+
+**Inspections are not pulled in bulk.** A device uploads the inspections made on
+it. Inspections from other devices are found with Find inspections on the
+Inspections list (a cloud search of summary columns) and the full record is
+downloaded, straight into local storage with nothing queued, only when one is
+opened.
 
 ## Server-side cleanup and daily summary (Edge Functions)
 

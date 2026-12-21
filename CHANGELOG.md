@@ -9,6 +9,9 @@ Add a line under **Unreleased** with every change worth telling a user about;
 
 ### Added
 
+- In-app updates (Android): the app checks for a newer build, shows an update icon on the dashboard and an "App updates" row in Settings ("Check" / "Install"), downloads the file, verifies its SHA-256 and hands it to Android's installer (one tap to confirm; data on the device is kept). Builds are published by pushing a tag `vX.Y.Z`, signed with the permanent release key, to a private Supabase bucket with the public GitHub release as the fallback. Needs `20261201110000_app_releases.sql`; a tablet running a debug build needs one uninstall and reinstall first (`docs/app_updates.md`)
+- Find inspections: a search button on the Inspections list looks up the company's inspections in the cloud by site, technician or address and by date range. Results are short summaries; the full inspection is downloaded and kept on the device only when it is opened, so a device no longer has to hold every inspection (needs a connection)
+- Notifications bell on the dashboard with an unread count and an inbox. First use: the creator of a schedule task is told when someone else reassigns or moves it ("Your task was changed"). Checked when the app opens and every 3 minutes; not a push notification. Needs `20261201100000_supervisor_reschedule.sql`
 - Record ownership: the person who creates an inspection, maintenance job, job (work order) or schedule task keeps full access to it; everyone else in the company can view it but not change it. Admins can always change it, and the creator or an admin can "Share access" with named people for that one record. Assigned jobs and tasks can be worked by whoever they are assigned to. A record opens "View only" with a banner ("Created by Sam. Ask them or an admin to share it with you."). Existing records have no owner recorded and stay editable by everyone until an admin sets one ("Set owner"). Needs `20261116100000_record_ownership.sql` then `20261116110000_record_ownership_policies.sql`
 - Sync centre: an edit the server refuses because you no longer have edit access shows "Not saved: you no longer have edit access to this record" and is not retried
 - Admins see a "Parts cost" row (total, parts count, "N not priced", tap for the lines) under Parts & Materials on an inspection or maintenance record once parts have been issued to it. Admin only by role (not a permission override); not added to PDFs
@@ -25,13 +28,13 @@ Add a line under **Unreleased** with every change worth telling a user about;
 
 ### Changed
 
+- Supervisors can reassign or reschedule a schedule task they did not create (the database allows it; they still cannot delete it or edit anyone else's inspections, maintenance jobs or jobs). The creator gets an in-app notification. Dispatchers keep the ownership rule. Needs `20261201100000_supervisor_reschedule.sql`
+- Release builds are signed with a permanent key instead of the debug key (local builds through `android/key.properties`, CI through GitHub secrets)
 - Supervisors and dispatchers can no longer edit other people's inspections, maintenance jobs, jobs or tasks just because of their role; share the record with them or make them admins
 - The job form's dropdowns no longer overflow at large text sizes
 - New Core Ring logo and navy/grey/white colour theme, with matching light and dark modes (`docs/branding.md`)
 - PDF footer shows the A&S Electric company logo (pale, on the navy band) before the company name; PDFs do not use the app logo
-
-### Changed
-- New app icon and splash screen.
+- New app icon and splash screen
 
 ## [0.9.0] - 2026-11-08
 

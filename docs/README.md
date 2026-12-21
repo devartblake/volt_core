@@ -12,7 +12,8 @@
 | [tools.md](tools.md) | How to use the scripts in `tool/` (xlsx inspector, UTF-8 scan, tablet and sign-in helpers, footer builder) |
 | [remaining_tasks.md](remaining_tasks.md) | What is still open, decisions made, SQL to run, your tasks, bigger features and known gaps |
 | [database_tables.md](database_tables.md) | Every Supabase table: what it holds, row counts, whether the app uses it, and what to do about the older ones |
-| [record_ownership.md](record_ownership.md) | Who can change an inspection, maintenance job, job or task: creator, admins, shared people, assignees; legacy records; sync behaviour; the SQL to run |
+| [record_ownership.md](record_ownership.md) | Who can change an inspection, maintenance job, job or task: creator, admins, shared people, assignees, the supervisor reschedule exception; legacy records; sync behaviour; the SQL to run |
+| [app_updates.md](app_updates.md) | In-app updates on Android: publishing a release from a tag, the signing key, moving a tablet onto release builds, limits |
 | [offline_sync_and_backup.md](offline_sync_and_backup.md) | The offline queue, draining, the sync centre and offline banner |
 | [email_and_documents.md](email_and_documents.md) | Server-side email and the Documents hub |
 | [fleet_and_vehicle_assets_plan.md](fleet_and_vehicle_assets_plan.md) | Vehicles, vehicle assets, and the 2026-11-07 vehicle list / documents / PDF update |
@@ -23,5 +24,9 @@
 | [voltcore_fieldops_roadmap.md](voltcore_fieldops_roadmap.md) | Product roadmap |
 | [voltcore_phase3_onward_and_retention_action_plan.md](voltcore_phase3_onward_and_retention_action_plan.md) | Phase 3 onward plan |
 | [phase3_pilot_certification_runbook.md](phase3_pilot_certification_runbook.md) | Pilot certification runbook |
+| [architecture/VoltCore_Alpha_Beta_Readiness_and_Backend_Migration.md](architecture/VoltCore_Alpha_Beta_Readiness_and_Backend_Migration.md) | Alpha / beta readiness and the backend migration plan |
+| [architecture/VoltCore_Tycoon_Backend_Reuse_and_Extraction_Plan.md](architecture/VoltCore_Tycoon_Backend_Reuse_and_Extraction_Plan.md) | Reusing and extracting the Tycoon backend |
+| [../supabase/functions/README.md](../supabase/functions/README.md) | Server functions: invite-user, retention-cleanup, daily-digest; secrets, deploy and schedule |
+| [../CHANGELOG.md](../CHANGELOG.md) | What changed, by version |
 
 Before committing: `python -I tool/utf8_scan.py`, `flutter analyze`, `flutter test`.

@@ -2,7 +2,7 @@
 
 What is in the Supabase `public` schema, whether the app uses it, and what to do about the older tables. Checked 2026-11-08 against the live project (row counts at that time) and a search of the app code for each table name.
 
-**46 tables.** Every table has Row Level Security on, and every table is scoped to a company (`tenant_id`) except the user tables noted below.
+**46 tables** at that date; the tables added since (audit log, divisions, permission overrides, member divisions, record shares, notifications, app releases) are described under "Added by us" and are not in the counts below. Every table has Row Level Security on, and every table is scoped to a company (`tenant_id`) except the user tables noted below.
 
 ## Summary
 
@@ -65,6 +65,10 @@ What is in the Supabase `public` schema, whether the app uses it, and what to do
 `parts_catalog` (163 rows), `asset_parts` (260), `job_material_lines` (6), `inventory_locations` (1), `inventory_movements` (0), `vendors` (1), `part_prices` (0), `purchase_orders` (1), `purchase_order_lines` (1), `profile_change_requests` (0), `vehicle_inspections` (3). Described in `materials_and_inventory_design.md` and `fleet_and_vehicle_assets_plan.md`.
 
 **Record ownership (2026-11-16, migrations `20261116100000_record_ownership.sql` and `20261116110000_record_ownership_policies.sql`).** `created_by uuid references auth.users on delete set null` on `inspections` and `maintenance_jobs` (the column already existed but the app never filled it) and new on `work_orders` and `schedule_tasks`. A trigger (`trg_05_record_owner`) stamps the signed-in user on insert (a client-supplied value is ignored) and makes the value immutable; only `set_record_owner()` (admin) can fill in a NULL. New table `record_shares` (`tenant_id`, `record_type` in inspection / maintenance / work_order / schedule_task, `record_id`, `user_id`, `granted_by`, `created_at`), primary key (`record_type`, `record_id`, `user_id`): company members read, the record's creator or an admin add and remove, audited, removed when the record is deleted. Functions: `can_edit_record`, `can_edit_parent_record`, `can_manage_record_shares`, `set_record_owner`, `company_member_names` (id and display name only, so any member can see who created a record). See [record_ownership.md](record_ownership.md).
+
+**Supervisor reschedule and notifications (2026-12-01, migration `20261201100000_supervisor_reschedule.sql`; run after the two record ownership files).** Function `can_reschedule_task(tenant, task id, created_by)`: `can_edit_record`, or any active supervisor of the company. It replaces the check in the `schedule_tasks_member_update` policy only; delete still asks `can_edit_record`. New table `user_notifications` (`id`, `tenant_id`, `user_id` the reader, `kind`, `title`, `body`, `record_type`, `record_id`, `actor_user_id`, `created_at`, `read_at`): a person can read, mark read and delete only their own rows; nobody can insert from the app; a trigger keeps every column except `read_at` unchanged on update. Rows are written by the `SECURITY DEFINER` trigger function `notify_schedule_task_change()` (`trg_schedule_task_notify`, after update on `schedule_tasks`) when the assignee, date or time changes and the person who changed it is not the creator. Used by the notifications bell.
+
+**App releases (2026-12-01, migration `20261201110000_app_releases.sql`).** `app_releases` (`id`, `version_name`, `build_number` unique, `platform` default 'android', `sha256` 64 hex characters, `size_bytes`, `storage_path`, `notes`, `mandatory` reserved, `created_at`). Not scoped to a company: any signed-in user can read, and there is no write policy, so only the service role (the release workflow) can add rows. Private storage bucket `app-releases` (300 MB file limit) holds the APK files; signed-in users can read. See [app_updates.md](app_updates.md).
 
 ## Older tables: do we need them?
 

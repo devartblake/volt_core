@@ -4,10 +4,19 @@ How Volt Core numbers its releases, where the number lives, and how to change it
 
 ## Current decision
 
-The version is **`0.9.0+1`** and stays there until the project backend is set up
-(production Supabase project, accounts and roles, backups, release signing).
-No bumps are needed while the app is only run on the test tablet. The first bump
-happens when a build is first uploaded or shared outside the team.
+Updated 2026-12-13. `pubspec.yaml` says **`0.9.0+1`** and no release has been
+tagged yet. Release signing and the release workflow now exist (2026-12-01), so
+the first release is made by tagging; see "A release, step by step" below and
+[app_updates.md](app_updates.md). No bump is needed while the app is only run as
+a debug build on the test tablet.
+
+**Build numbers in released APKs come from the workflow, not from
+`pubspec.yaml`.** `.github/workflows/release.yml` builds with
+`--build-name <the tag without v>` and `--build-number <100 + workflow run
+number>`, so the first release is build 101 or higher and every later one is
+higher still. The `+N` in `pubspec.yaml` only applies to builds made on your own
+computer. In-app updates compare build numbers, so a hand-built APK given to a
+tablet must not carry a higher number than the next workflow build.
 
 ## The number
 
@@ -75,8 +84,15 @@ python -I tool/bump_version.py build             # same version, next build numb
 3. Make sure **Unreleased** in `CHANGELOG.md` describes what changed, in plain words a technician understands.
 4. `python -I tool/bump_version.py minor --tag` (or `patch`, `build`).
 5. Commit `pubspec.yaml` and `CHANGELOG.md` with the message `Release v<version>`.
-6. Build (release build and signing come next; see `remaining_tasks.md`).
-7. Push the commit and the tag only when you are ready for others to see them.
+   If you used `--tag` in step 4, the tag was put on the commit before this
+   one: delete it (`git tag -d v<version>`) and tag again after committing, so
+   the released code contains the new version and changelog.
+6. Push the commit, then the tag (`git push origin v<version>`). Pushing the tag
+   is what publishes: the release workflow analyzes, tests, builds the signed
+   APK, creates the **public** GitHub release and copies the APK to the private
+   Supabase bucket. Tablets on a release build are then offered the update.
+7. Do not push a tag until you are ready for others to get that build. The tag
+   must look like `v0.9.1` (three numbers); anything else is ignored.
 
 ## Rules
 

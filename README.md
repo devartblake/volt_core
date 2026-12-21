@@ -8,7 +8,7 @@ Flutter/Hive is the local execution layer. Supabase provides authenticated, tena
 
 | Tool | Version |
 | --- | --- |
-| Flutter | stable channel; Dart SDK `^3.7.2` |
+| Flutter | stable channel, pinned to `3.47.2` in CI and the release workflow; Dart SDK `^3.7.2` |
 | Supabase | optional for local-only work; required for shared sync/RLS |
 
 ```bash
@@ -82,6 +82,10 @@ flutter build web
 
 CI uses these gates for pull requests.
 
+## Releases and in-app updates
+
+Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: analyze, test, a release APK signed with the permanent key, a GitHub release, and a copy in the private Supabase bucket `app-releases`. The Android app checks for a newer build, verifies the download's SHA-256 and hands it to the system installer. No release has been tagged yet (`pubspec.yaml` is `0.9.0+1`). See [`docs/app_updates.md`](docs/app_updates.md) and [`docs/release_versioning.md`](docs/release_versioning.md).
+
 ## Current FieldOps status — 3 September 2026
 
 ### Phase 1 — complete
@@ -129,6 +133,22 @@ Delivered capabilities include:
 - inspection address normalization, explicit YES/NO presentation, and per-checklist-item conclusions.
 
 Automated Phase 3 gates and database hardening are complete. Live Supabase verification confirms both `generator-inspection` and `generator-maintenance` are installed and published at revision 1 for the A&S Electric pilot tenant. No template responses exist yet, so the remaining Phase 3 gate is to start and certify the controlled pilot.
+
+## Work since September (to 1 December 2026)
+
+The phase list above is the FieldOps roadmap status of 3 September. Since then, outside those phases:
+
+- UI revamp (dashboard, schedule, equipment, documents, fleet, maintenance, inspections, search, settings, login), Core Ring brand theme, new icon and PDF footer;
+- inventory and materials: parts catalog, stock, vendors and prices, purchase orders, truck stock, job needs, admin-only job cost;
+- Generator Fleet Readiness dashboard and analytics graphs;
+- fleet phase 4: signed asset receipts, site check-in;
+- apprentice role, company divisions, per-user permission overrides, audit log, invite by email;
+- server functions: retention cleanup and daily digest (deployed, dry-run, not scheduled);
+- record ownership and per-record sharing, enforced by RLS; supervisors may reassign or reschedule tasks, with an in-app notification to the creator;
+- on-demand cloud search for inspections;
+- signed release builds and in-app updates.
+
+What is still open, the SQL still to run and the known gaps are in [`docs/remaining_tasks.md`](docs/remaining_tasks.md); user-visible changes are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Generator template pilot
 
@@ -203,7 +223,12 @@ Generated PDFs use the managed PDF tree on native platforms and logical `pdfs/` 
 
 | Document | Covers |
 | --- | --- |
-| `docs/voltcore_fieldops_roadmap.md` | Current FieldOps phases and Phase 3 pilot/rollback gate |
+| `docs/README.md` | Index of every document |
+| `docs/remaining_tasks.md` | Current open tasks, decisions, SQL state, known gaps |
+| `CHANGELOG.md` | User-visible changes by version |
+| `docs/app_updates.md` | Release publishing, signing key, in-app updates |
+| `docs/record_ownership.md` | Who can change a record; sharing; supervisor reschedule |
+| `docs/voltcore_fieldops_roadmap.md` | FieldOps phases and Phase 3 pilot/rollback gate (as of 3 September 2026) |
 | `docs/voltcore_phase3_onward_and_retention_action_plan.md` | Detailed Phase 3 closeout, Phase 4–6 plan, retention enforcement |
 | `docs/offline_sync_and_backup.md` | Durable sync and file backup |
 | `docs/email_and_documents.md` | PDF library and report delivery |

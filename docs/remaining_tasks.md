@@ -1,6 +1,6 @@
 # Remaining tasks
 
-Last updated 2026-11-12. This lists what is still open, who owns it, and the decisions already made. Detail lives in the design docs linked from [README.md](README.md). A tour of the screens is in [app_tour.md](app_tour.md).
+Last updated 2026-12-13 (covers commits up to 2026-12-01). This lists what is still open, who owns it, and the decisions already made. Detail lives in the design docs linked from [README.md](README.md). A tour of the screens is in [app_tour.md](app_tour.md).
 
 ## Decisions recorded
 
@@ -15,7 +15,9 @@ Last updated 2026-11-12. This lists what is still open, who owns it, and the dec
 | Permission overrides | Per user, per named permission: Role default / Allow / Deny. **App-side only for now**; database rules stay role-based. User and permission management, the audit log and admin settings are never overridable. |
 | Zapier / BusyBusy | On hold until BusyBusy answers what its API and Zapier actions allow (see section C). |
 | Microsoft Teams / SharePoint | Possible through Microsoft Graph, but **not planned** for now. |
-| Release | Version stays **0.9.0+1** until the backend is set up; signing and the release build wait for that. |
+| Record ownership | The creator and admins change a record; everyone else views it; sharing is per record, to named people. **Supervisors** may also reassign or reschedule a schedule task they did not create (not delete it), and the creator is told in the app. Dispatchers get no exception. |
+| Inspections on a device | A device keeps only the inspections made or opened on it. Others are found with the cloud search and downloaded when opened. |
+| Release | Releases are built by GitHub from a tag `vX.Y.Z`, signed with the permanent key, and offered to tablets through in-app updates (Supabase private storage first, public GitHub release as the fallback). `pubspec.yaml` still says **0.9.0+1**; **no release has been tagged yet**. Release build numbers are `100 + workflow run number`. |
 | Leaked-password protection | Owner: you. |
 
 ## A. Needs you now
@@ -27,11 +29,13 @@ Last updated 2026-11-12. This lists what is still open, who owns it, and the dec
 | **Leaked-password protection** | Turn it on in Supabase Auth, and rotate the two passwords that appeared in an earlier chat. |
 | **Cron functions** | Set the `CRON_SECRET` secret and the `SMTP_*` secrets (the digest needs them). Run `retention-cleanup` as a **dry run** first: by default it deletes every completed maintenance job (and its files) older than the retention policy. Then schedule both using the SQL in `supabase/functions/README.md`. Nothing is scheduled today. |
 | **Invite emails** | In Supabase Auth, allow the redirect address (URL Configuration) and set up custom SMTP (the built-in sender is heavily limited). Invited people must open the emailed link and set a password. |
+| **Back up the signing key** | The folder `voltcore-release-key` (keystore and `key.properties`) exists on one computer only. If it is lost, no tablet can be updated in place again. Copy it to a password manager or an encrypted drive. See [app_updates.md](app_updates.md). |
+| **Turn on in-app updates** | 1. Run `20261201110000_app_releases.sql`. 2. Add the GitHub Actions secret `SUPABASE_SERVICE_ROLE_KEY` (without it a release goes to GitHub only). 3. Publish the first release: `git tag v0.9.1` and push the tag. 4. Move each tablet off the debug build once: **sync first**, uninstall, install the release APK, sign in again. |
 | **Add your users** | After `invite-user` is redeployed (or via Admin > Technicians > Add member for people who have signed in once). Create the divisions first. |
 
 ## B. SQL state
 
-All files below have been run and verified unless noted.
+All files below have been run and verified unless noted. The four marked **to run** could not be checked against the live database when this page was updated (Supabase was not connected), so confirm their state before running them.
 
 | File | What it does | State |
 |---|---|---|
@@ -45,6 +49,8 @@ All files below have been run and verified unless noted.
 | `20261115100000_digest_opt_out.sql` | `user_profiles.daily_digest_opt_out` for the Settings "Email me the daily summary" switch (no policy change) | **to run** |
 | `20261116100000_record_ownership.sql` | **Run 1st of 2.** Owner column (`created_by`) on inspections, maintenance jobs, work orders, schedule tasks; owner trigger; `record_shares`; `can_edit_record` and friends; `set_record_owner`; `company_member_names`. Changes nothing for users by itself | **to run** |
 | `20261116110000_record_ownership_policies.sql` | **Run 2nd.** Update and delete policies on those four tables and their child tables now ask `can_edit_record`. Drops five hand-made `FOR ALL` policies found on the live database (see [record_ownership.md](record_ownership.md)). Stops without changing anything if any other update / delete policy is found. Then run `supabase/manual/test_record_ownership.sql` (ends with an error that is the report) | **to run** |
+| `20261201100000_supervisor_reschedule.sql` | **Run after both ownership files.** `can_reschedule_task` (ownership rule, or any active supervisor) replaces the update policy on `schedule_tasks`; new `user_notifications` inbox (own rows only, only `read_at` can change); trigger that tells a task's creator when someone else changes its assignee, date or time. `test_record_ownership.sql` now checks these too | **to run** |
+| `20261201110000_app_releases.sql` | `app_releases` table and the private `app-releases` storage bucket for in-app updates (signed-in users read; only the release workflow writes) | **to run** |
 | `20260825200000_vehicle_asset_checks.sql` | Fleet depots, disclaimers, signed asset receipts and lines, work order links | applied (tables confirmed); seeds run (depot confirmed) |
 
 Edge Functions: `invite-user` (needs redeploy, see A), `retention-cleanup` and `daily-digest` are deployed (dry-run by default, return 401 without credentials). The deployed copies are comment-stripped and import shared code from `./_shared/`; the repo files are authoritative. A command-line deploy would realign them.
@@ -64,6 +70,9 @@ Edge Functions: `invite-user` (needs redeploy, see A), `retention-cleanup` and `
 - **Earlier unviewed screens:** Orders, Locations and transfers, Movements and usage report, Parts approvals, schedule Day / Week, equipment two-pane, Documents hub, signature pads in dark mode.
 - **Record ownership (after both migrations):** with two accounts, create an inspection / maintenance job / job / task on one, open it on the other (banner "View only", nothing editable), share it from the first (Share access), confirm the second can now edit, and that an admin can always edit. Check an old record shows "No owner recorded" for the admin and Set owner works. Edit offline as the second user after the share is removed and look for "Not saved: you no longer have edit access" in the sync centre.
 - **Vehicle inspections:** save one real vehicle inspection to prove the upload end to end.
+- **Supervisor reschedule (after `20261201100000`):** as a supervisor, reassign a task created by someone else with Assign on the Schedule page (moving the date needs the task detail page fix in section F); the creator should see the bell count go up and "Your task was changed" in the inbox within 3 minutes. Confirm a dispatcher is still refused and a supervisor cannot delete the task.
+- **Find inspections:** on a second device, open Inspections, tap the search button, search by site, technician and date range, open a result (it downloads, then shows the phone icon). Check it opens "View only" when someone else created it.
+- **In-app update (after the first tagged release):** on a tablet running a release build, the update icon appears on the dashboard; Settings, App updates, Install; Android asks once to allow "Install unknown apps"; data is still there afterwards.
 - **First run after the merge:** the app now asks for camera, photo and location permissions.
 
 ## E. Features not started
@@ -72,16 +81,20 @@ Edge Functions: `invite-user` (needs redeploy, see A), `retention-cleanup` and `
 2. **Run-hour or date maintenance triggers.**
 3. **Remote monitoring**: needs controller data and hardware; not recommended unless customers ask.
 4. **BusyBusy integration**: blocked on section C.
-5. **Push notifications** for missing tools (the app has only in-app alerts today).
+5. **Push notifications.** The app now has an in-app inbox (bell on the dashboard, checked every 3 minutes while the app is open), used so far only for task changes. Real push (a message when the app is closed) and a missing-tools message are not built.
 6. ~~**Job cost in reports**~~ Done: admin-only "Parts cost" row on inspection and maintenance records and on Job Needs. Deliberately not in PDFs (no export options UI, and PDFs are emailed or shared automatically); add an admin-only "Include parts cost" toggle first if wanted.
 
-Done since the last update: Generator Fleet Readiness, analytics graphs, brand theme and logos, versioning, PDF footer, server-assigned PO numbers, atomic profile approval, stale-write guard, audit log, job cost on Job Needs and on inspection and maintenance records (admin only), invite by email (function and Admin screen), retention cleanup and daily digest (deployed, dry-run), apprentice role, divisions, permission overrides, fleet phase 4 (signed asset receipts, site check-in, device permissions), division labels in schedule assignment, daily digest opt-out (Settings switch; needs the migration below).
+Done since the last update: Generator Fleet Readiness, analytics graphs, brand theme and logos, versioning, PDF footer, server-assigned PO numbers, atomic profile approval, stale-write guard, audit log, job cost on Job Needs and on inspection and maintenance records (admin only), invite by email (function and Admin screen), retention cleanup and daily digest (deployed, dry-run), apprentice role, divisions, permission overrides, fleet phase 4 (signed asset receipts, site check-in, device permissions), division labels in schedule assignment, daily digest opt-out (Settings switch; needs the migration in section B), record ownership and per-record sharing, supervisor reassign / reschedule with a creator notification, the notifications inbox, cloud search for inspections, release signing, the release workflow and in-app updates.
 
 ## F. Known gaps in what is built
 
 | Area | Gap |
 |---|---|
-| Record ownership | Inspections are not pulled down from the cloud (only maintenance, jobs and tasks are), so another person's inspection is only viewable on a device that has it. List rows do not yet show a "View only" marker. Schedule assign / reschedule from the calendar views is blocked by the database for someone else's task, but the buttons there are not hidden yet. Parts issued to a job that someone else owns are still allowed (stock ledger untouched). |
+| Record ownership | List rows do not yet show a "View only" marker. Parts issued to a job that someone else owns are still allowed (stock ledger untouched). |
+| Supervisor reschedule | The database lets a supervisor reassign or move someone else's task, but the **task detail page still hides Assign and Reschedule** for them (it asks `canEdit`; `canReschedule` exists in `record_access_providers.dart` and is not used yet). Today a supervisor can only reassign, using the Assign button on the Schedule page (`schedule_page.dart`), which is not hidden from anyone: a dispatcher or technician can still tap it on someone else's task and the save is refused. Changing the date of someone else's task has no working button yet. The notification gives the new time in UTC, not local time. |
+| Notifications | Polled, not pushed; only one kind of message (task changed); tapping a message does not open the task; opening the inbox marks everything read. |
+| Inspections on a device | Another person's inspection reaches a device only through Find inspections (needs a connection). A downloaded copy is not refreshed if the original changes later. The search page is not a named route. |
+| In-app updates | Android only, and never silent. Nothing is published yet. The `mandatory` column is reserved and not enforced. The public GitHub release lets anyone download the APK (it contains the public Supabase URL and publishable key, no passwords). |
 | Permissions | Overrides and the apprentice limits are **app-side only**. An Allow on something the database refuses for that role (for example manage inventory for a technician) shows the buttons and the write fails. Fleet override also changes whether a user sees all vehicles or only their own. |
 | Stale-write guard | Skips a stale update silently. A device clock more than 2 minutes off can still lose edits. Not yet checked live that a skipped upsert returns success to the app's queue. |
 | Truck stock | "Own truck first" is enforced in the app only. |
@@ -105,8 +118,9 @@ Done since the last update: Generator Fleet Readiness, analytics graphs, brand t
 **Security**
 - *Leaked password protection disabled*: yours (see A).
 - *14 functions marked "SECURITY DEFINER" that signed-in users can call*: mostly the policy helpers, which is intended. Candidates to review for removal of `EXECUTE`: `admin_lookup_user_by_email`, `get_tech_dashboard_stats`, `publish_form_template_revision`, `save_form_template_draft`, `storage_job_id`, `storage_tenant_id`. Check each against the app first.
-- *`inspections_update` allows any tenant member to update any inspection*, and there are two overlapping insert policies. Worth tightening; it affects every role's editing.
-- New tables added since (audit log, divisions, overrides, receipts) have not been through the advisors. Run them once.
+- Two overlapping insert policies on `inspections`. Worth tidying.
+- ~~*`inspections_update` allows any tenant member to update any inspection*~~ Replaced by the record ownership policies once `20261116110000` is run.
+- New tables added since (audit log, divisions, overrides, receipts, `record_shares`, `user_notifications`, `app_releases`) have not been through the advisors. Run them once.
 
 **Performance**
 - *Fixed:* four policies re-evaluating `auth.uid()` per row, a duplicate select policy, and 17 unindexed foreign keys on the tables we added.
@@ -115,7 +129,8 @@ Done since the last update: Generator Fleet Readiness, analytics graphs, brand t
 
 ## H. Housekeeping
 
+- **Release workflow** (`.github/workflows/release.yml`) runs on a tag `vX.Y.Z` with the same Flutter pin as CI. It passes its own build number, so the `+N` in `pubspec.yaml` is not what a released APK carries (see [release_versioning.md](release_versioning.md)).
 - **CI** is pinned to Flutter 3.47.2 (CI had picked up stable 3.50.0, which deprecates `material.dart` and failed analyze on about 300 untouched files). Moving to 3.50 later means switching imports to `package:material_ui` across the project and bumping the pin.
 - **Older tables:** see [database_tables.md](database_tables.md). Four unused tables are safe to drop before real users (take a backup first); `technicians` and `role_assignments` stay until the admin code stops reading them.
 - Not committed on purpose: `.mcp.json` (your change) and `assets/Shop Steward Procurement Tracker.xlsx` (business data).
-- Everything else is on GitHub (`main`). PR #78 (fleet phase 4) is merged.
+- Everything else is on GitHub (`main`), last commit 2026-12-01, CI green. PR #78 (fleet phase 4) is merged. There are no tags or releases yet.
