@@ -272,7 +272,9 @@ class _TaskDetail extends ConsumerWidget {
             item.copyWith(
               scheduledDate: selectedDate,
               scheduledAt: scheduledAt,
-              status: 'scheduled',
+              // Only a cancelled task changes state: it goes back on the
+              // calendar. A scheduled or pending task keeps its status.
+              status: item.status == 'cancelled' ? 'scheduled' : item.status,
             ),
           );
       ref.invalidate(scheduleTaskProvider(item.id));
@@ -372,7 +374,11 @@ bool _canComplete(String status) =>
     status == 'scheduled' || status == 'in_progress';
 bool _canCancel(String status) =>
     status == 'scheduled' || status == 'in_progress' || status == 'pending';
-bool _canReschedule(String status) => status == 'cancelled';
+/// A task that has not started (scheduled or pending) can be moved, and a
+/// cancelled one can be put back on the calendar. Not while in progress or
+/// once completed.
+bool _canReschedule(String status) =>
+    status == 'scheduled' || status == 'pending' || status == 'cancelled';
 
 /// Shown under the "View only" banner to a supervisor on someone else's task.
 const String kSupervisorRescheduleHint =

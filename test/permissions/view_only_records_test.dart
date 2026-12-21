@@ -252,6 +252,28 @@ void main() {
       expect(find.text('Reassign'), findsOneWidget);
     });
 
+    testWidgets('Reschedule is offered before a task starts and after it is '
+        'cancelled, not while in progress or once completed', (t) async {
+      _size(t, const Size(360, 2000));
+      for (final (status, shown) in [
+        ('scheduled', true),
+        ('pending', true),
+        ('cancelled', true),
+        ('in_progress', false),
+        ('completed', false),
+      ]) {
+        for (final who in [
+          _base(UserRole.tech, 'owner'),
+          _base(UserRole.supervisor, 'other'),
+        ]) {
+          await pump(t, _task(createdBy: 'owner', status: status), who);
+          expect(find.text('Reschedule task'),
+              shown ? findsOneWidget : findsNothing,
+              reason: status);
+        }
+      }
+    });
+
     testWidgets("a supervisor can reschedule someone else's cancelled task",
         (t) async {
       // Tall, so the lazily built list reaches the buttons.
@@ -265,7 +287,7 @@ void main() {
     testWidgets('a dispatcher gets no such exception', (t) async {
       // Tall, so the lazily built list reaches the buttons.
       _size(t, const Size(360, 2000));
-      for (final status in ['scheduled', 'cancelled']) {
+      for (final status in ['scheduled', 'pending', 'cancelled']) {
         await pump(t, _task(createdBy: 'owner', status: status),
             _base(UserRole.dispatcher, 'other'));
         expect(find.text(_banner), findsOneWidget, reason: status);

@@ -24,7 +24,7 @@ Added by `20261201100000_supervisor_reschedule.sql`. The update rule on `schedul
 
 When the assignee, date or time of a task is changed by someone other than its creator, the database writes a message to the creator's inbox (`user_notifications`): "Your task was changed", then for example "Sam assigned it to Alex and moved it to Dec 04, 2026 09:00 UTC: Generator check". The app shows it under the bell on the dashboard, with an unread count. The inbox is read when the app opens and every 3 minutes; it is not a push notification. A person can read and clear only their own messages, and nothing but the read mark can be changed.
 
-**In the app:** on someone else's task a supervisor still sees the "View only" banner, with the line "As a supervisor you can still reassign or reschedule this task. Its creator will be notified." under it, and gets the Assign / Reassign and Reschedule buttons (`RecordAccess.canReschedule`, which mirrors the database rule). Mark completed, Cancel and Delete stay hidden. Reschedule is offered only on a cancelled task, for everyone, so the date of a live task cannot be moved from the app yet.
+**In the app:** on someone else's task a supervisor still sees the "View only" banner, with the line "As a supervisor you can still reassign or reschedule this task. Its creator will be notified." under it, and gets the Assign / Reassign and Reschedule buttons (`RecordAccess.canReschedule`, which mirrors the database rule). Mark completed, Cancel and Delete stay hidden. Reschedule is offered on a task that is scheduled, pending or cancelled, not on one in progress or completed.
 
 ## Viewing inspections made on another device
 
