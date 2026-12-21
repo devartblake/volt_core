@@ -60,12 +60,21 @@ class _TaskDetail extends ConsumerWidget {
     final theme = Theme.of(context);
     // Ownership gate: the creator, an admin, someone it was shared with, the
     // assignee, or anyone for a legacy task may change it.
-    final canEdit = ref.watch(recordAccessProvider).canEdit(
-          RecordType.scheduleTask,
-          item.id,
-          createdBy: item.createdByUserId,
-          assignedTo: item.assignedToUserId,
-        );
+    final access = ref.watch(recordAccessProvider);
+    final canEdit = access.canEdit(
+      RecordType.scheduleTask,
+      item.id,
+      createdBy: item.createdByUserId,
+      assignedTo: item.assignedToUserId,
+    );
+    // Who does the task and when: anyone who can edit it, plus supervisors
+    // (the creator is told). Completing, cancelling and deleting stay with
+    // [canEdit].
+    final canReschedule = access.canReschedule(
+      item.id,
+      createdBy: item.createdByUserId,
+      assignedTo: item.assignedToUserId,
+    );
     return AppPage(
       title: 'Scheduled task',
       leading: IconButton(
@@ -83,6 +92,16 @@ class _TaskDetail extends ConsumerWidget {
             assignedTo: item.assignedToUserId,
             onOwnerSet: (_) => ref.invalidate(scheduleTaskProvider(item.id)),
           ),
+          if (!canEdit && canReschedule)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                kSupervisorRescheduleHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           Text(
             item.title.isEmpty ? 'Scheduled task' : item.title,
             style: theme.textTheme.headlineSmall,
@@ -135,7 +154,7 @@ class _TaskDetail extends ConsumerWidget {
               icon: const Icon(Icons.open_in_new),
               label: const Text('Open source record'),
             ),
-          if (canEdit &&
+          if (canReschedule &&
               ref.watch(canAssignScheduleProvider) &&
               item.status != 'completed' &&
               item.status != 'cancelled') ...[
@@ -174,7 +193,7 @@ class _TaskDetail extends ConsumerWidget {
               label: const Text('Cancel task'),
             ),
           ],
-          if (canEdit && _canReschedule(item.status)) ...[
+          if (canReschedule && _canReschedule(item.status)) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => _reschedule(context, ref, item),
@@ -354,6 +373,11 @@ bool _canComplete(String status) =>
 bool _canCancel(String status) =>
     status == 'scheduled' || status == 'in_progress' || status == 'pending';
 bool _canReschedule(String status) => status == 'cancelled';
+
+/// Shown under the "View only" banner to a supervisor on someone else's task.
+const String kSupervisorRescheduleHint =
+    'As a supervisor you can still reassign or reschedule this task. '
+    'Its creator will be notified.';
 bool _canDelete(String status) => status == 'completed' || status == 'cancelled';
 
 Future<void> _openSource(

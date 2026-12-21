@@ -28,7 +28,7 @@ Add a line under **Unreleased** with every change worth telling a user about;
 
 ### Changed
 
-- Supervisors can reassign or reschedule a schedule task they did not create (the database allows it; they still cannot delete it or edit anyone else's inspections, maintenance jobs or jobs). The creator gets an in-app notification. Dispatchers keep the ownership rule. Needs `20261201100000_supervisor_reschedule.sql`
+- Supervisors can reassign or reschedule a schedule task they did not create (the database allows it; they still cannot delete it or edit anyone else's inspections, maintenance jobs or jobs). The task page shows them Assign / Reassign and Reschedule with a note that the creator will be notified; the creator gets an in-app notification. Dispatchers keep the ownership rule. Needs `20261201100000_supervisor_reschedule.sql`
 - Release builds are signed with a permanent key instead of the debug key (local builds through `android/key.properties`, CI through GitHub secrets)
 - Supervisors and dispatchers can no longer edit other people's inspections, maintenance jobs, jobs or tasks just because of their role; share the record with them or make them admins
 - The job form's dropdowns no longer overflow at large text sizes

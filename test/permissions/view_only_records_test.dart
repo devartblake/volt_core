@@ -127,7 +127,11 @@ class _MemRepo extends MaintenanceRepo {
   Future<void> delete(String id) async => records.remove(id);
 }
 
-TaskScheduleEntity _task({String? createdBy, String? assignee}) =>
+TaskScheduleEntity _task({
+  String? createdBy,
+  String? assignee,
+  String status = 'scheduled',
+}) =>
     TaskScheduleEntity(
       id: 'schedule-1',
       scheduledAt: DateTime.utc(2026, 8, 25, 9),
@@ -136,7 +140,7 @@ TaskScheduleEntity _task({String? createdBy, String? assignee}) =>
       updatedAt: DateTime.utc(2026, 8, 20),
       title: 'Generator maintenance',
       sourceType: 'manual',
-      status: 'scheduled',
+      status: status,
       createdByUserId: createdBy,
       assignedToUserId: assignee,
     );
@@ -226,6 +230,58 @@ void main() {
       expect(find.text('Delete task permanently'), findsNothing);
       expect(find.text('Assign'), findsNothing);
       expect(find.text('Reassign'), findsNothing);
+    });
+
+    testWidgets(
+        "a supervisor can reassign someone else's task but not complete, "
+        'cancel or delete it', (t) async {
+      // Tall, so the lazily built list reaches the buttons.
+      _size(t, const Size(360, 2000));
+      await pump(
+          t, _task(createdBy: 'owner'), _base(UserRole.supervisor, 'other'));
+      expect(find.text(_banner), findsOneWidget);
+      expect(find.text(kSupervisorRescheduleHint), findsOneWidget);
+      expect(find.text('Assign'), findsOneWidget);
+      expect(find.text('Mark completed'), findsNothing);
+      expect(find.text('Cancel task'), findsNothing);
+      expect(find.text('Delete task permanently'), findsNothing);
+      _noNewUiOverflow(t);
+
+      await pump(t, _task(createdBy: 'owner', assignee: 'tech-9'),
+          _base(UserRole.supervisor, 'other'));
+      expect(find.text('Reassign'), findsOneWidget);
+    });
+
+    testWidgets("a supervisor can reschedule someone else's cancelled task",
+        (t) async {
+      // Tall, so the lazily built list reaches the buttons.
+      _size(t, const Size(360, 2000));
+      await pump(t, _task(createdBy: 'owner', status: 'cancelled'),
+          _base(UserRole.supervisor, 'other'));
+      expect(find.text('Reschedule task'), findsOneWidget);
+      expect(find.text('Delete task permanently'), findsNothing);
+    });
+
+    testWidgets('a dispatcher gets no such exception', (t) async {
+      // Tall, so the lazily built list reaches the buttons.
+      _size(t, const Size(360, 2000));
+      for (final status in ['scheduled', 'cancelled']) {
+        await pump(t, _task(createdBy: 'owner', status: status),
+            _base(UserRole.dispatcher, 'other'));
+        expect(find.text(_banner), findsOneWidget, reason: status);
+        expect(find.text(kSupervisorRescheduleHint), findsNothing);
+        expect(find.text('Assign'), findsNothing, reason: status);
+        expect(find.text('Reschedule task'), findsNothing, reason: status);
+      }
+    });
+
+    testWidgets('a supervisor who owns the task sees no hint', (t) async {
+      // Tall, so the lazily built list reaches the buttons.
+      _size(t, const Size(360, 2000));
+      await pump(
+          t, _task(createdBy: 'other'), _base(UserRole.supervisor, 'other'));
+      expect(find.text(kSupervisorRescheduleHint), findsNothing);
+      expect(find.text('Cancel task'), findsOneWidget);
     });
 
     testWidgets('owner, admin, assignee and shared user can still change it',
