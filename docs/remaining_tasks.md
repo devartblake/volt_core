@@ -143,7 +143,7 @@ The on-device pilot of the template-driven generator inspection and maintenance 
 
 | Task | Why |
 |---|---|
-| **Close GitHub issue #77** | It is the signoff issue and is still open. Add the date, the commit that was tested and who ran it, so the certification has a record. |
+| **Add the signoff details to issue #77** | The issue was closed on 2026-12-21. It still lacks the date of the run, the commit that was tested and who ran it, so the certification has no full record yet. |
 | **Decide when the template forms become the default** | The forms are still behind `VOLTCORE_GENERATOR_TEMPLATE_PILOT`, off in normal and release builds. The legacy forms stay as the rollback path until you switch. |
 | **Phase 4 can begin** | The roadmap held the first electrical template packs until this signoff (section J). |
 

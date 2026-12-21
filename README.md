@@ -132,7 +132,7 @@ Delivered capabilities include:
 - tenant-admin member/role management;
 - inspection address normalization, explicit YES/NO presentation, and per-checklist-item conclusions.
 
-Automated Phase 3 gates and database hardening are complete. Live Supabase verification confirms both `generator-inspection` and `generator-maintenance` are installed and published at revision 1 for the A&S Electric pilot tenant. The controlled on-device pilot was reported complete on 21 December 2026; the signoff issue (#77) remains to be closed.
+Automated Phase 3 gates and database hardening are complete. Live Supabase verification confirms both `generator-inspection` and `generator-maintenance` are installed and published at revision 1 for the A&S Electric pilot tenant. The controlled on-device pilot was reported complete on 21 December 2026; and the signoff issue (#77) was closed the same day.
 
 ## Work since September (to 1 December 2026)
 

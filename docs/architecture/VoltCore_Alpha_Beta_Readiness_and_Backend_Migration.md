@@ -10,7 +10,7 @@
 
 ## 1. Repository snapshot
 
-> **Update 2026-12-21.** The table below is the snapshot of 9 November and is kept as written. Since then: PR #78 (fleet asset receipts, permissions, site check-in) was **merged on 12 November**; there are no open pull requests; the live generator pilot was reported complete by the owner on 21 December (issue #77 is still open and should be closed with the signoff details, so the pilot rows and checklist below are historical); `main` is at `39fc1b7` with CI green. Later work (record ownership, in-app updates, notifications, cloud inspection search) and the current task list are in [`../remaining_tasks.md`](../remaining_tasks.md).
+> **Update 2026-12-21.** The table below is the snapshot of 9 November and is kept as written. Since then: PR #78 (fleet asset receipts, permissions, site check-in) was **merged on 12 November**; there are no open pull requests; the live generator pilot was reported complete by the owner on 21 December (issue #77 was closed the same day, so the pilot rows and checklist below are historical); `main` is at `39fc1b7` with CI green. Later work (record ownership, in-app updates, notifications, cloud inspection search) and the current task list are in [`../remaining_tasks.md`](../remaining_tasks.md).
 
 | Indicator | Verified status on November 9, 2026 |
 |---|---|

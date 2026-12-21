@@ -5,7 +5,7 @@
 **Pilot flag:** `VOLTCORE_GENERATOR_TEMPLATE_PILOT=true`.  
 **Rollback rule:** legacy generator workflows remain available and the pilot UI disappears when the flag is disabled.
 
-> **Status, 2026-12-21.** The owner reported on 2026-12-21 that the on-device pilot is complete. The checkboxes below were not ticked one by one as the run happened, so they stay as the procedure for any repeat run. The record of the signoff (date, tested commit, who ran it) belongs on GitHub issue #77, which is still open.
+> **Status, 2026-12-21.** The owner reported on 2026-12-21 that the on-device pilot is complete. The checkboxes below were not ticked one by one as the run happened, so they stay as the procedure for any repeat run. The record of the signoff (date, tested commit, who ran it) belongs on GitHub issue #77 (closed 2026-12-21); those details have not been added yet.
 
 ## 1. What CI certifies automatically
 

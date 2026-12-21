@@ -1,7 +1,7 @@
 # Voltcore FieldOps — Expansion & Efficiency Roadmap
 
 > **Status note, 2026-12-21.** This document describes the position on 3 September 2026 and has not been rewritten. What has changed since:
-> - The Phase 3 live pilot is **complete**: The owner reported on 2026-12-21 that the on-device pilot is complete. GitHub issue #77 is still open and should be closed with the date and tested commit. Sections below that call the pilot pending or remaining are the September text. Phase 4 may begin.
+> - The Phase 3 live pilot is **complete**: The owner reported on 2026-12-21 that the on-device pilot is complete. GitHub issue #77 was closed the same day; the date of the run and the tested commit are still to be added to it. Sections below that call the pilot pending or remaining are the September text. Phase 4 may begin.
 > - Phase 5 "parts and truck inventory" is **built** (see `materials_and_inventory_design.md`). Estimates, customer portal and reliability dashboards are not started.
 > - A simple nightly `retention-cleanup` server function is deployed in dry-run and not scheduled. It is not the staged enforcement design described here, which is not started.
 > - Work outside these phases (UI revamp, fleet receipts, roles and permissions, record ownership, in-app updates) and the single current task list are in [`remaining_tasks.md`](remaining_tasks.md).

@@ -9,7 +9,7 @@
 ---
 
 > **Status note, 2026-12-21.** This document describes the position on 3 September 2026 and has not been rewritten. What has changed since:
-> - The Phase 3 live pilot is **complete**: The owner reported on 2026-12-21 that the on-device pilot is complete. GitHub issue #77 is still open and should be closed with the date and tested commit. Sections below that call the pilot pending or remaining are the September text. Phase 4 may begin.
+> - The Phase 3 live pilot is **complete**: The owner reported on 2026-12-21 that the on-device pilot is complete. GitHub issue #77 was closed the same day; the date of the run and the tested commit are still to be added to it. Sections below that call the pilot pending or remaining are the September text. Phase 4 may begin.
 > - Phase 5 "parts and truck inventory" is **built** (see `materials_and_inventory_design.md`). Estimates, customer portal and reliability dashboards are not started.
 > - A simple nightly `retention-cleanup` server function is deployed in dry-run and not scheduled. It is not the staged enforcement design described here, which is not started.
 > - Work outside these phases (UI revamp, fleet receipts, roles and permissions, record ownership, in-app updates) and the single current task list are in [`remaining_tasks.md`](remaining_tasks.md).
@@ -516,7 +516,7 @@ Do not store deleted evidence payloads inside the purge audit.
 2. ~~Start the A&S Electric generator-inspection pilot.~~ Done.
 3. ~~Repair pilot regressions.~~ Done.
 4. ~~Run generator-maintenance pilot.~~ Done.
-5. Sign off Phase 3 production certification: close issue #77.
+5. ~~Sign off Phase 3 production certification.~~ Issue #77 closed 2026-12-21.
 
 ## Next
 
@@ -618,4 +618,4 @@ Do not store deleted evidence payloads inside the purge audit.
 
 VoltCore reaches the intended FieldOps architecture when multiple field-service verticals operate through one tenant-safe platform while preserving offline execution, exact revision history, immutable completed records, traceable evidence, signed reports, scheduling, service history, secure authorization, safe rollout/rollback, explicit retention policy, and controlled auditable eventual disposition.
 
-**Next implementation action:** close issue #77, then begin Phase 4 (the pilot was reported complete on 2026-12-21). Destructive retention enforcement remains deferred.
+**Next implementation action:** begin Phase 4 (the pilot was reported complete on 2026-12-21). Destructive retention enforcement remains deferred.
