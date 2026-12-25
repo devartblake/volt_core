@@ -21,6 +21,9 @@ class ScheduleCalendarEnhanced extends StatelessWidget {
   /// When set (roles that can assign), task cards show an Assign button.
   final ValueChanged<TaskScheduleEntity>? onAssign;
 
+  /// Per-task check for the Assign button; null shows it on every card.
+  final bool Function(TaskScheduleEntity task)? canAssignTask;
+
   const ScheduleCalendarEnhanced({
     super.key,
     required this.focusedDay,
@@ -32,6 +35,7 @@ class ScheduleCalendarEnhanced extends StatelessWidget {
     required this.onPageChanged,
     this.onTaskTap,
     this.onAssign,
+    this.canAssignTask,
   });
 
   @override
@@ -416,7 +420,7 @@ class ScheduleCalendarEnhanced extends StatelessWidget {
                 ),
               ),
 
-              if (onAssign != null)
+              if (onAssign != null && (canAssignTask?.call(task) ?? true))
                 TaskAssignButton(task: task, onAssign: onAssign!),
 
               // Chevron

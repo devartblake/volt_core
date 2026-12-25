@@ -90,6 +90,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
         final names = ref.watch(dashboardTechniciansProvider).value?.names ??
             const <String, String>{};
         final canAssign = ref.watch(canAssignScheduleProvider);
+        final canAssignTask = ref.watch(canAssignTaskProvider);
         final listMode = isMonth && scheduleView == ScheduleView.list;
 
         // Tasks in the period being looked at, before the technician filter.
@@ -184,6 +185,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                             ? (task) =>
                                 showAssignTechnicianSheet(context, ref, task)
                             : null,
+                        canAssignTask: canAssignTask,
                       )
                     : ScheduleDayList(
                         tasks: visible,
@@ -192,6 +194,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                             ? (task) =>
                                 showAssignTechnicianSheet(context, ref, task)
                             : null,
+                        canAssignTask: canAssignTask,
                         emptyTitle: _technician == null
                             ? 'No inspections found'
                             : 'Nothing for this technician',

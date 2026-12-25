@@ -19,6 +19,9 @@ class ScheduleCalendarDailyAgenda extends StatelessWidget {
   /// When set (roles that can assign), task cards show an Assign button.
   final ValueChanged<TaskScheduleEntity>? onAssign;
 
+  /// Per-task check for the Assign button; null shows it on every card.
+  final bool Function(TaskScheduleEntity task)? canAssignTask;
+
   const ScheduleCalendarDailyAgenda({
     super.key,
     required this.focusedDay,
@@ -30,6 +33,7 @@ class ScheduleCalendarDailyAgenda extends StatelessWidget {
     required this.onPageChanged,
     this.onTaskTap,
     this.onAssign,
+    this.canAssignTask,
   });
 
   @override
@@ -365,7 +369,7 @@ class ScheduleCalendarDailyAgenda extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onAssign != null)
+              if (onAssign != null && (canAssignTask?.call(task) ?? true))
                 TaskAssignButton(task: task, onAssign: onAssign!),
             ],
           ),
@@ -380,10 +384,14 @@ class ScheduleCalendarDailyAgenda extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: theme.colorScheme.onSurfaceVariant),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],

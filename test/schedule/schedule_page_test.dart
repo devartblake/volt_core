@@ -3,7 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voltcore/core/theme/status_colors.dart';
+import 'package:voltcore/modules/auth/domain/usecases/login_usecase.dart';
+import 'package:voltcore/modules/auth/domain/usecases/logout_usecase.dart';
+import 'package:voltcore/modules/auth/domain/user_role.dart';
+import 'package:voltcore/modules/auth/presenter/controllers/auth_controller.dart';
+import 'package:voltcore/modules/auth/state/auth_state.dart';
 import 'package:voltcore/modules/dashboard/presenter/dashboard_providers.dart';
+import 'package:voltcore/modules/permissions/domain/record_access.dart';
+import 'package:voltcore/modules/permissions/infra/record_shares_repository.dart';
 import 'package:voltcore/modules/schedule/domain/entities/task_schedule_entity.dart';
 import 'package:voltcore/modules/schedule/domain/schedule_view_logic.dart';
 import 'package:voltcore/modules/schedule/infra/repositories/schedule_repository.dart';
@@ -81,6 +88,57 @@ TaskScheduleEntity _task(
     );
 
 const _names = {'u1': 'Ana Rivera', 'u2': 'Bo Chen'};
+
+class _FakeLogin extends Fake implements LoginUseCase {}
+
+class _FakeLogout extends Fake implements LogoutUseCase {}
+
+class _NoShares implements RecordSharesRepository {
+  @override
+  Future<List<RecordShare>?> fetchAll() async => null;
+  @override
+  Future<Map<String, String>?> memberNames() async => _names;
+  @override
+  Future<void> add(RecordType type, String recordId, String userId) async {}
+  @override
+  Future<void> remove(RecordType type, String recordId, String userId) async {}
+  @override
+  Future<void> setOwner(RecordType type, String recordId, String userId) async {}
+}
+
+class _NoCache implements RecordSharesCache {
+  @override
+  List<RecordShare> load(String scope) => const [];
+  @override
+  Future<void> save(String scope, List<RecordShare> shares) async {}
+}
+
+/// Signs in [userId] with [role], so ownership of each task is judged.
+List<Override> _signedIn(UserRole role, String userId) => [
+      authStateProvider.overrideWith((ref) {
+        final c = AuthController(ref, _FakeLogin(), _FakeLogout());
+        c.state = AuthState(
+          isAuthenticated: true,
+          currentRole: role,
+          userId: userId,
+          displayName: 'Test',
+          grantedRoles: {role},
+        );
+        return c;
+      }),
+      recordSharesRepositoryProvider.overrideWithValue(_NoShares()),
+      recordSharesCacheProvider.overrideWithValue(_NoCache()),
+    ];
+
+/// Three tasks today: one the viewer created, one assigned to the viewer and
+/// one that belongs to somebody else.
+List<TaskScheduleEntity> _owned(String viewer) => [
+      _task('mine', _today(9), 'My own task').copyWith(createdByUserId: viewer),
+      _task('given', _today(10), 'Given to me', who: viewer)
+          .copyWith(createdByUserId: 'boss'),
+      _task('theirs', _today(11), 'Somebody else task', who: 'u2')
+          .copyWith(createdByUserId: 'boss'),
+    ];
 
 Widget _app(
   _FakeRepo repo, {
@@ -273,6 +331,63 @@ void main() {
     expect(find.text('Assign'), findsNothing);
     expect(find.text('Reassign'), findsNothing);
     expect(find.text('Morning check'), findsOneWidget);
+  });
+
+  group('Assign only on tasks the viewer may change', () {
+    testWidgets('dispatcher: own and assigned tasks, not somebody else\'s',
+        (tester) async {
+      _size(tester, const Size(800, 1280));
+      await tester.pumpWidget(_app(_FakeRepo(_owned('u1')),
+          home: const SchedulePage(),
+          extra: _signedIn(UserRole.dispatcher, 'u1')));
+      await _settle(tester);
+      await tester.tap(find.text('Day'));
+      await _settle(tester);
+
+      expect(find.text('Somebody else task'), findsOneWidget);
+      expect(find.text('Assign'), findsOneWidget); // 'mine', unassigned
+      expect(find.text('Reassign'), findsOneWidget); // 'given'
+    });
+
+    testWidgets('supervisor and admin: every task', (tester) async {
+      for (final role in const [UserRole.supervisor, UserRole.admin]) {
+        _size(tester, const Size(800, 1280));
+        await tester.pumpWidget(_app(_FakeRepo(_owned('u1')),
+            home: const SchedulePage(), extra: _signedIn(role, 'u1')));
+        await _settle(tester);
+        await tester.tap(find.text('Day'));
+        await _settle(tester);
+
+        expect(find.text('Assign'), findsOneWidget, reason: role.name);
+        expect(find.text('Reassign'), findsNWidgets(2), reason: role.name);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    for (final mode in CalendarViewMode.values) {
+      testWidgets('month ${mode.name}: dispatcher gets no button on '
+          'somebody else\'s task', (tester) async {
+        _size(tester, const Size(1280, 800));
+        await tester.pumpWidget(_app(
+          _FakeRepo(_owned('u1')),
+          home: const SchedulePage(),
+          extra: [
+            ..._signedIn(UserRole.dispatcher, 'u1'),
+            calendarViewModeProvider.overrideWith((ref) => mode),
+          ],
+        ));
+        await _settle(tester);
+        await tester.tap(find.descendant(
+            of: find.byType(SegmentedButton<ScheduleSpan>),
+            matching: find.text('Month')));
+        await _settle(tester);
+
+        expect(find.byKey(const Key('assign_task_mine')), findsOneWidget);
+        expect(find.byKey(const Key('assign_task_given')), findsOneWidget);
+        expect(find.text('Somebody else task'), findsWidgets);
+        expect(find.byKey(const Key('assign_task_theirs')), findsNothing);
+      });
+    }
   });
 
   testWidgets('task detail offers Assign to dispatchers only', (tester) async {

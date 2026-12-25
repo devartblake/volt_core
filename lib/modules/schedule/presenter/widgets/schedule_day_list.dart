@@ -13,6 +13,7 @@ class ScheduleDayList extends StatelessWidget {
     required this.tasks,
     required this.names,
     this.onAssign,
+    this.canAssignTask,
     this.emptyTitle = 'No inspections found',
     this.emptyMessage = 'Try adjusting your filter',
   });
@@ -24,6 +25,9 @@ class ScheduleDayList extends StatelessWidget {
 
   /// Set when the viewer may assign; shows the button on each card.
   final ValueChanged<TaskScheduleEntity>? onAssign;
+
+  /// Per-task check for the Assign button; null shows it on every card.
+  final bool Function(TaskScheduleEntity task)? canAssignTask;
 
   final String emptyTitle;
   final String emptyMessage;
@@ -83,7 +87,9 @@ class ScheduleDayList extends StatelessWidget {
           return ScheduleJobCard(
             item: e,
             assigneeName: assigneeLabel(e, names),
-            onAssign: onAssign == null ? null : () => onAssign!(e),
+            onAssign: onAssign == null || !(canAssignTask?.call(e) ?? true)
+                ? null
+                : () => onAssign!(e),
           );
         }
         final h = e as _DayHeader;

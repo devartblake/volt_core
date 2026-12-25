@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../permissions/domain/permission.dart';
 import '../../../permissions/presenter/permission_providers.dart';
+import '../../../permissions/presenter/record_access_providers.dart';
 import '../../domain/entities/task_schedule_entity.dart';
 import '../../infra/repositories/schedule_repository_impl.dart';
 import 'schedule_controller.dart';
@@ -12,6 +13,23 @@ import 'schedule_controller.dart';
 final canAssignScheduleProvider = Provider<bool>(
   (ref) => ref.watch(hasPermissionProvider(Permission.assignSchedule)),
 );
+
+/// Whether the signed-in user may assign or reassign one particular task:
+/// the `assign_schedule` permission, and the task must be theirs to change
+/// (creator, assignee, shared, admin, or any supervisor). The database
+/// refuses the save otherwise, so the button is not offered.
+final canAssignTaskProvider =
+    Provider<bool Function(TaskScheduleEntity task)>((ref) {
+  final allowed = ref.watch(canAssignScheduleProvider);
+  final access = ref.watch(recordAccessProvider);
+  return (task) =>
+      allowed &&
+      access.canReschedule(
+        task.id,
+        createdBy: task.createdByUserId,
+        assignedTo: task.assignedToUserId,
+      );
+});
 
 /// Saves [task] with [technicianId] as its assignee through the schedule
 /// repository (which queues the cloud sync), then refreshes the list and the

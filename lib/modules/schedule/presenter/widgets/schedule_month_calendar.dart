@@ -21,6 +21,7 @@ class ScheduleMonthCalendar extends StatelessWidget {
     required this.onPageChanged,
     required this.onTaskTap,
     this.onAssign,
+    this.canAssignTask,
   });
 
   final CalendarViewMode mode;
@@ -36,6 +37,9 @@ class ScheduleMonthCalendar extends StatelessWidget {
   /// Assign action shown on task cards in every layout.
   final ValueChanged<TaskScheduleEntity>? onAssign;
 
+  /// Per-task check for the Assign button; null shows it on every card.
+  final bool Function(TaskScheduleEntity task)? canAssignTask;
+
   @override
   Widget build(BuildContext context) {
     switch (mode) {
@@ -50,6 +54,7 @@ class ScheduleMonthCalendar extends StatelessWidget {
           onPageChanged: onPageChanged,
           onTaskTap: onTaskTap,
           onAssign: onAssign,
+          canAssignTask: canAssignTask,
         );
       case CalendarViewMode.dailyAgenda:
         return ScheduleCalendarDailyAgenda(
@@ -62,6 +67,7 @@ class ScheduleMonthCalendar extends StatelessWidget {
           onPageChanged: onPageChanged,
           onTaskTap: onTaskTap,
           onAssign: onAssign,
+          canAssignTask: canAssignTask,
         );
       case CalendarViewMode.timeline:
         return ScheduleCalendarTimeline(
@@ -74,6 +80,7 @@ class ScheduleMonthCalendar extends StatelessWidget {
           onPageChanged: onPageChanged,
           onTaskTap: onTaskTap,
           onAssign: onAssign,
+          canAssignTask: canAssignTask,
         );
     }
   }

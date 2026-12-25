@@ -19,6 +19,9 @@ class ScheduleCalendarTimeline extends StatelessWidget {
   /// Shown as an Assign / Reassign icon on each task card when non-null.
   final ValueChanged<TaskScheduleEntity>? onAssign;
 
+  /// Per-task check for the Assign button; null shows it on every card.
+  final bool Function(TaskScheduleEntity task)? canAssignTask;
+
   const ScheduleCalendarTimeline({
     super.key,
     required this.focusedDay,
@@ -30,6 +33,7 @@ class ScheduleCalendarTimeline extends StatelessWidget {
     required this.onPageChanged,
     this.onTaskTap,
     this.onAssign,
+    this.canAssignTask,
   });
 
   @override
@@ -511,7 +515,7 @@ class ScheduleCalendarTimeline extends StatelessWidget {
                               size: 20,
                             ),
 
-                          if (onAssign != null)
+                          if (onAssign != null && (canAssignTask?.call(task) ?? true))
                             TaskAssignButton(task: task, onAssign: onAssign!),
                         ],
                       ),
